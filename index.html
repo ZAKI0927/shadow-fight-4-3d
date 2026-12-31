@@ -782,18 +782,42 @@ const ARENAS = [
    2. PROCEDURAL WEB AUDIO SYNTH
    ========================================================================= */
 const SFX = {
-  ctx: null, enabled: true, noiseBuf: null,
+  ctx: null, enabled: true, noiseBuf: null, combatBus: null, memeBus: null,
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
+      // Separate buses: Combat foley sits quieter underneath; Meme clips blast loudly & clearly through a soft limiter!
+      this.combatBus = this.ctx.createGain();
+      this.combatBus.gain.value = 0.36;
+      this.combatBus.connect(this.ctx.destination);
+
+      const limiter = this.ctx.createDynamicsCompressor();
+      limiter.threshold.value = -4;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.12;
+      limiter.connect(this.ctx.destination);
+
+      this.memeBus = this.ctx.createGain();
+      this.memeBus.gain.value = 1.85;
+      this.memeBus.connect(limiter);
+
       const len = this.ctx.sampleRate * 0.4;
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  duckCombat(durSec = 1.6) {
+    if (!this.ctx || !this.combatBus) return;
+    const t = this.ctx.currentTime;
+    this.combatBus.gain.cancelScheduledValues(t);
+    this.combatBus.gain.setValueAtTime(0.14, t);
+    this.combatBus.gain.exponentialRampToValueAtTime(0.36, t + Math.max(0.3, durSec));
   },
   whoosh(heavy = false) {
     if (!this.enabled || !this.ctx || !this.noiseBuf) return;
@@ -807,7 +831,7 @@ const SFX = {
     g.gain.setValueAtTime(0.001, t);
     g.gain.linearRampToValueAtTime(heavy ? 0.24 : 0.14, t + 0.03);
     g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.24 : 0.14));
-    src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+    src.connect(f); f.connect(g); g.connect(this.combatBus || this.ctx.destination);
     src.start(t); src.stop(t + 0.26);
   },
   hit(heavy = false, crit = false) {
@@ -820,7 +844,7 @@ const SFX = {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(heavy ? 0.42 : 0.28, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.24 : 0.14));
-    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.26);
+    o.connect(g); g.connect(this.combatBus || this.ctx.destination); o.start(t); o.stop(t + 0.26);
     // Steel crack
     if (this.noiseBuf) {
       const n = this.ctx.createBufferSource(); n.buffer = this.noiseBuf;
@@ -828,7 +852,7 @@ const SFX = {
       const ng = this.ctx.createGain();
       ng.gain.setValueAtTime(crit ? 0.30 : (heavy ? 0.22 : 0.15), t);
       ng.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-      n.connect(hp); hp.connect(ng); ng.connect(this.ctx.destination);
+      n.connect(hp); hp.connect(ng); ng.connect(this.combatBus || this.ctx.destination);
       n.start(t); n.stop(t + 0.13);
     }
   },
@@ -843,7 +867,7 @@ const SFX = {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(i === 0 ? 0.15 : 0.09, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      o.connect(bp); bp.connect(g); g.connect(this.ctx.destination);
+      o.connect(bp); bp.connect(g); g.connect(this.combatBus || this.ctx.destination);
       o.start(t); o.stop(t + 0.15);
     });
   },
@@ -858,13 +882,13 @@ const SFX = {
       lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(220, t + 0.55);
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
-      o.connect(lp); lp.connect(g); g.connect(this.ctx.destination);
+      o.connect(lp); lp.connect(g); g.connect(this.combatBus || this.ctx.destination);
       o.start(t); o.stop(t + 0.6);
       const chime = this.ctx.createOscillator(); chime.type = 'sine';
       chime.frequency.setValueAtTime(520, t); chime.frequency.exponentialRampToValueAtTime(1240, t + 0.35);
       const cg = this.ctx.createGain();
       cg.gain.setValueAtTime(0.12, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-      chime.connect(cg); cg.connect(this.ctx.destination);
+      chime.connect(cg); cg.connect(this.combatBus || this.ctx.destination);
       chime.start(t); chime.stop(t + 0.45);
     });
   },
@@ -877,7 +901,7 @@ const SFX = {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.12 / (idx + 1), t);
       g.gain.exponentialRampToValueAtTime(0.0008, t + 1.15);
-      o.connect(g); g.connect(this.ctx.destination);
+      o.connect(g); g.connect(this.combatBus || this.ctx.destination);
       o.start(t); o.stop(t + 1.2);
     });
   },
@@ -891,7 +915,7 @@ const SFX = {
       o.frequency.exponentialRampToValueAtTime(28, t + 0.9);
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.36, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 1.0);
+      o.connect(g); g.connect(this.combatBus || this.ctx.destination); o.start(t); o.stop(t + 1.0);
       setTimeout(() => this.vineBoom(0.48), 95);
     });
   },
@@ -1011,14 +1035,13 @@ const SFX = {
         }
         const src = this.ctx.createBufferSource();
         src.buffer = this.buffers[file];
-        const g = this.ctx.createGain();
-        g.gain.value = 0.95;
-        src.connect(g); g.connect(this.ctx.destination);
+        this.duckCombat(Math.min(3.5, src.buffer.duration || 1.5));
+        src.connect(this.memeBus || this.ctx.destination);
         src.start(0);
         return;
       }
       const audio = new Audio(file);
-      audio.volume = 0.95;
+      audio.volume = 1.0;
       audio.onerror = fallbackFn;
       const pr = audio.play();
       if (pr && pr.catch) pr.catch(fallbackFn);
