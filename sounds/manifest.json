@@ -1,20 +1,55 @@
 {
-  "win": [],
-  "lose": [],
-  "hit_atk": [],
-  "hit_vic": [],
-  "crit": [],
-  "block": [],
-  "ko": [],
-  "shadow": [],
-  "win_itu": [],
-  "lose_itu": [],
-  "win_ling": [],
-  "lose_ling": [],
-  "win_sarge": [],
-  "lose_sarge": [],
-  "win_jet": [],
-  "lose_jet": [],
-  "win_king": [],
-  "lose_king": []
+  "win": [
+    "Cid Ya La Lorda.mp3",
+    "Teri Gand 120w Se.mp3",
+    "Teri Gand Mari.mp3"
+  ],
+  "win_spam": [
+    "agrplayerspamkarkemardetab.mp3"
+  ],
+  "lose": [
+    "harne par.mp3",
+    "harne par1.mp3"
+  ],
+  "lose_sarge": [
+    "sharj leke harne par.mp3"
+  ],
+  "spam": [
+    "agarshamnewalaplayerspamkareto.mp3"
+  ],
+  "kd": [
+    "agarplayernichegireto.mp3"
+  ],
+  "slash": [
+    "slash marne pe.mp3"
+  ],
+  "hit_atk": [
+    "Frying Pan Hit.mp3",
+    "slash marne pe.mp3"
+  ],
+  "hit_vic": [
+    "Frying Pan Hit.mp3"
+  ],
+  "crit": [
+    "Frying Pan Hit.mp3",
+    "Teri Gand 120w Se.mp3",
+    "Teri Gand Mari.mp3"
+  ],
+  "block": [
+    "Frying Pan Hit.mp3"
+  ],
+  "ko": [
+    "Cid Ya La Lorda.mp3",
+    "Teri Gand Mari.mp3"
+  ],
+  "shadow_itu": [
+    "itushadowpower.mp3"
+  ],
+  "shadow_hit_jet": [
+    "jetkoshedowlagetab.mp3"
+  ],
+  "intro_jet": [
+    "jet lene ke baad entro.mp3"
+  ],
+  "shadow": []
 }

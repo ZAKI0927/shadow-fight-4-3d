@@ -1056,11 +1056,19 @@ const SFX = {
   // No annoying synth "pee pee" beeps — plays only real MP3 clips when uploaded in ./sounds/
   hitmarker(heroId = 'itu', crit = false) {},
   victimOuch(heroId = 'itu', crit = false) {},
-  heroStinger(heroId, vol = 0.24) {},
-  // Plays real original MP3 clip if available in ./sounds/ (listed in manifest.json); otherwise falls back to crisp SFX (NO robotic AI TTS voice!)
+  heroStinger(heroId, vol = 0.24) {
+    if (heroId === 'jet') this.playHeroIntro('jet');
+  },
+  // Plays real original MP3 clips from ./sounds/ (listed in manifest.json) with proper URL encoding & zero robotic TTS!
   clips: {},
   buffers: {},
+  loadingFiles: {},
   clipListLoaded: false,
+  preloading: false,
+  activeMemeSrc: null,
+  lastSlashAt: 0,
+  lastKdAt: 0,
+  lastSpamAt: 0,
   async loadClips() {
     if (this.clipListLoaded) return;
     this.clipListLoaded = true;
@@ -1068,72 +1076,158 @@ const SFX = {
       const res = await fetch('./sounds/manifest.json', { cache: 'no-cache' });
       if (!res.ok) return;
       const manifest = await res.json();
-      if (manifest && typeof manifest === 'object') this.clips = manifest;
+      if (manifest && typeof manifest === 'object') {
+        this.clips = manifest;
+        if (this.ctx) this.preloadAll();
+      }
     } catch (_) {}
   },
-  async playRealClip(slot, fallbackFn) {
+  async preloadFile(rawName) {
+    if (!this.ctx || !rawName) return null;
+    const file = `./sounds/${encodeURIComponent(rawName)}`;
+    if (this.buffers[file]) return this.buffers[file];
+    if (this.loadingFiles[file]) return this.loadingFiles[file];
+    this.loadingFiles[file] = (async () => {
+      try {
+        const res = await fetch(file);
+        if (!res.ok) return null;
+        const ab = await res.arrayBuffer();
+        const decoded = await this.ctx.decodeAudioData(ab);
+        this.buffers[file] = decoded;
+        return decoded;
+      } catch (_) {
+        return null;
+      } finally {
+        delete this.loadingFiles[file];
+      }
+    })();
+    return this.loadingFiles[file];
+  },
+  preloadAll() {
+    if (this.preloading || !this.ctx) return;
+    const seen = new Set();
+    Object.values(this.clips).forEach(arr => {
+      if (Array.isArray(arr)) arr.forEach(n => seen.add(n));
+    });
+    if (seen.size === 0) return;
+    this.preloading = true;
+    seen.forEach(n => { this.preloadFile(n); });
+  },
+  stopActiveMeme() {
+    if (this.activeMemeSrc) {
+      try { this.activeMemeSrc.stop(); } catch (_) {}
+      this.activeMemeSrc = null;
+    }
+  },
+  hasSlot(slot) {
     const arr = this.clips[slot];
-    if (!Array.isArray(arr) || arr.length === 0) { fallbackFn(); return; }
-    const file = `./sounds/${this.pick(arr)}`;
+    return Array.isArray(arr) && arr.length > 0;
+  },
+  async playRealClip(slot, fallbackFn, isVoice = true) {
+    const arr = this.clips[slot];
+    if (!Array.isArray(arr) || arr.length === 0) { if (fallbackFn) fallbackFn(); return; }
+    const rawName = this.pick(arr);
+    const file = `./sounds/${encodeURIComponent(rawName)}`;
     try {
       if (this.ctx) {
-        if (!this.buffers[file]) {
-          const res = await fetch(file);
-          if (!res.ok) { fallbackFn(); return; }
-          const ab = await res.arrayBuffer();
-          this.buffers[file] = await this.ctx.decodeAudioData(ab);
-        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        let buf = this.buffers[file];
+        if (!buf) buf = await this.preloadFile(rawName);
+        if (!buf) { if (fallbackFn) fallbackFn(); return; }
+        if (isVoice) this.stopActiveMeme();
         const src = this.ctx.createBufferSource();
-        src.buffer = this.buffers[file];
-        this.duckCombat(Math.min(3.5, src.buffer.duration || 1.5));
+        src.buffer = buf;
+        this.duckCombat(Math.min(4.2, buf.duration || 1.8));
         src.connect(this.memeBus || this.ctx.destination);
+        if (isVoice) {
+          this.activeMemeSrc = src;
+          src.onended = () => { if (this.activeMemeSrc === src) this.activeMemeSrc = null; };
+        }
         src.start(0);
         return;
       }
       const audio = new Audio(file);
       audio.volume = 1.0;
-      audio.onerror = fallbackFn;
+      if (fallbackFn) audio.onerror = fallbackFn;
       const pr = audio.play();
-      if (pr && pr.catch) pr.catch(fallbackFn);
-    } catch (_) { fallbackFn(); }
+      if (pr && pr.catch && fallbackFn) pr.catch(fallbackFn);
+    } catch (_) { if (fallbackFn) fallbackFn(); }
   },
-  // Plays DIFFERENT real meme sound for attacker vs victim during live combat!
-  playHitMeme(isLocalAttacker, isLocalVictim, heroId, crit, heavy, attName, defName) {
+  playHeroIntro(heroId) {
+    if (!this.enabled) return;
+    if (this.hasSlot(`intro_${heroId}`)) this.playRealClip(`intro_${heroId}`, () => {}, true);
+  },
+  playShadowMeme(heroId) {
+    if (!this.enabled) return;
+    this.playRealClip(`shadow_${heroId}`, () => this.shadow(), true);
+  },
+  playSlash() {
     if (!this.enabled) return;
     const now = performance.now();
+    if (this.hasSlot('slash') && now - this.lastSlashAt > 220) {
+      this.lastSlashAt = now;
+      this.playRealClip('slash', () => this.whoosh(false), false);
+    } else {
+      this.whoosh(false);
+    }
+  },
+  playKnockdown() {
+    if (!this.enabled || !this.hasSlot('kd')) return;
+    const now = performance.now();
+    if (now - this.lastKdAt > 1800) {
+      this.lastKdAt = now;
+      this.playRealClip('kd', () => {}, true);
+    }
+  },
+  playSpam() {
+    if (!this.enabled || !this.hasSlot('spam')) return;
+    const now = performance.now();
+    if (now - this.lastSpamAt > 5500) {
+      this.lastSpamAt = now;
+      this.playRealClip('spam', () => {}, true);
+    }
+  },
+  // Plays DIFFERENT real meme sound for attacker vs victim + Jet shadow hit!
+  playHitMeme(isLocalAttacker, isLocalVictim, heroId, crit, heavy, attName, defName, isShadow = false, defHeroId = 'itu') {
+    if (!this.enabled) return;
+    const now = performance.now();
+    if (isShadow && this.hasSlot(`shadow_hit_${defHeroId}`)) {
+      this.lastVoiceAt = now;
+      this.playRealClip(`shadow_hit_${defHeroId}`, () => {}, true);
+      return;
+    }
     if (isLocalAttacker) {
-      if ((crit || heavy) && now - this.lastVoiceAt > 900) {
+      if ((crit || heavy) && now - this.lastVoiceAt > 750) {
         this.lastVoiceAt = now;
         this.playRealClip(`atk_${heroId}`, () =>
-          this.playRealClip(crit ? 'crit' : 'hit_atk', () => {})
-        );
+          this.playRealClip(crit ? 'crit' : 'hit_atk', () => {}, !crit)
+        , false);
       }
     } else if (isLocalVictim) {
-      if ((crit || heavy) && now - this.lastVoiceAt > 900) {
+      if ((crit || heavy) && now - this.lastVoiceAt > 750) {
         this.lastVoiceAt = now;
         this.playRealClip(`vic_${heroId}`, () =>
-          this.playRealClip('hit_vic', () => {})
-        );
+          this.playRealClip('hit_vic', () => {}, false)
+        , false);
       }
     } else if (crit) {
-      this.playRealClip('crit', () => this.vineBoom(0.32));
+      this.playRealClip('crit', () => this.vineBoom(0.36), false);
     }
   },
   airhorn() {},
   sadTrombone() {},
-  memeResult(isWin, winName = 'Winner', loseName = 'Loser', winHeroId = 'itu', overrideLine = null, winSide = 0) {
+  memeResult(isWin, winName = 'Winner', loseName = 'Loser', winHeroId = 'itu', overrideLine = null, winSide = 0, loseHeroId = 'sarge', isSpamWin = false) {
     const hm = this.HERO_MEMES[winHeroId] || this.HERO_MEMES.itu;
     const pool = isWin ? [...hm.win, ...this.WIN_LINES] : [...hm.lose, ...this.LOSE_LINES];
     const line = overrideLine || this.fmt(this.pick(pool), { w: winName, l: loseName });
-    this.lastMeme = { isWin, winName, loseName, winHeroId, winSide, line };
-    const heroSlot = isWin ? `win_${winHeroId}` : `lose_${winHeroId}`;
+    this.lastMeme = { isWin, winName, loseName, winHeroId, winSide, loseHeroId, isSpamWin, line };
+    const heroSlot = isWin ? `win_${winHeroId}` : `lose_${loseHeroId}`;
     const genSlot = isWin ? 'win' : 'lose';
-    const hasClip = (Array.isArray(this.clips[heroSlot]) && this.clips[heroSlot].length > 0)
-                 || (Array.isArray(this.clips[genSlot]) && this.clips[genSlot].length > 0);
+    const hasClip = (isSpamWin && this.hasSlot('win_spam')) || this.hasSlot(heroSlot) || this.hasSlot(genSlot);
     const el = document.getElementById('over-meme');
     if (el) {
       el.textContent = hasClip
-        ? `🎤 ${winName} → ${loseName}:`
+        ? (isSpamWin ? `🎤 ${winName} → ${loseName} (SPAM KO!):` : `🎤 ${winName} → ${loseName}:`)
         : `⚠️ MP3 memes upload nahi hue — sirf combat SFX on hai`;
       el.style.color = hasClip ? (isWin ? '#fde68a' : '#fca5a5') : '#cbd5e1';
     }
@@ -1143,13 +1237,18 @@ const SFX = {
       if (isWin) { this.gong(); setTimeout(() => this.vineBoom(0.55), 80); }
       else this.vineBoom(0.70);
     };
-    this.playRealClip(heroSlot, () => this.playRealClip(genSlot, fallback));
+    const playNormal = () => this.playRealClip(heroSlot, () => this.playRealClip(genSlot, fallback, true), true);
+    if (isSpamWin && this.hasSlot('win_spam')) {
+      this.playRealClip('win_spam', playNormal, true);
+    } else {
+      playNormal();
+    }
     return line;
   }
 };
 SFX.loadClips();
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
-  window.addEventListener(ev, () => SFX.unlock(), { passive: true });
+  window.addEventListener(ev, () => { SFX.unlock(); SFX.preloadAll(); }, { passive: true });
 });
 
 /* =========================================================================
@@ -1751,6 +1850,8 @@ function createFighter(heroIdx, side) {
     wins: 0,
     shadowAbilityFired: false,
     afterimages: [],
+    spamHits: [],
+    spamWin: false,
     aiTimer: 0.25, aiAction: 'approach',
     input: { left:false, right:false, jump:false, crouch:false, slash:false, heavy:false, kick:false, ranged:false, dash:false, shadow:false }
   };
@@ -1971,8 +2072,10 @@ function startMatch(_fromNet = false) {
     return;
   }
   SFX.unlock();
+  SFX.preloadAll();
   f1 = createFighter(p1HeroIdx, 0);
   f2 = createFighter(p2HeroIdx, 1);
+  if (f1.hero.id === 'jet' || f2.hero.id === 'jet') setTimeout(() => SFX.playHeroIntro('jet'), 220);
   roundNum = 1;
   document.getElementById('menu-overlay').classList.add('hidden');
   document.getElementById('match-over').classList.remove('show');
@@ -2008,8 +2111,7 @@ function triggerShadowForm(f, opp) {
   hitstopTimer = 0.14;
   shakeAmt = 0.28;
   zoomBoost = 1.0;
-  SFX.shadow();
-  SFX.heroStinger(f.hero.id, 0.25);
+  SFX.playShadowMeme(f.hero.id);
   if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'shadow', h: f.hero.id } });
   spawnShockwave(f.x, 1.0, 0, [0.1, 0.85, 1.0], 3.8, 0.48, true);
   spawnSparks(f.x, 1.1, 0, [0.2, 0.92, 1.0], 28, 7.5, 0.30);
@@ -2115,11 +2217,19 @@ function applyHit(att, def, dmg, kb, stun, stop, isHeavy, isKd, isShadow = false
   }
 
   SFX.hit(isHeavy || isShadow, isCrit);
+  const nowHit = performance.now();
+  att.spamHits = (att.spamHits || []).filter(t => nowHit - t < 3500);
+  att.spamHits.push(nowHit);
+  const isSpamming = att.spamHits.length >= 4;
   const attName = getSideName(att.side), defName = getSideName(def.side);
   const localAtt = gameMode === 'online' ? (net.side === att.side) : (gameMode === 'ai' ? att.side === 0 : false);
   const localDef = gameMode === 'online' ? (net.side === def.side) : (gameMode === 'ai' ? def.side === 0 : false);
-  SFX.playHitMeme(localAtt, localDef, att.hero.id, isCrit, isHeavy || isShadow, attName, defName);
-  if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'meme_hit', aSide: att.side, dSide: def.side, h: att.hero.id, c: !!isCrit, hv: !!(isHeavy || isShadow), an: attName, dn: defName } });
+  SFX.playHitMeme(localAtt, localDef, att.hero.id, isCrit, isHeavy || isShadow, attName, defName, isShadow, def.hero.id);
+  if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'meme_hit', aSide: att.side, dSide: def.side, h: att.hero.id, c: !!isCrit, hv: !!(isHeavy || isShadow), an: attName, dn: defName, sh: !!isShadow, dh: def.hero.id } });
+  if (isSpamming && def.hp > 0 && !(isShadow && def.hero.id === 'jet')) {
+    SFX.playSpam();
+    if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'spam' } });
+  }
   if ((isCrit || isHeavy || isShadow) && def.hp > 0) {
     const nowMs = performance.now();
     if (nowMs - lastTauntAt > 950) {
@@ -2150,6 +2260,10 @@ function applyHit(att, def, dmg, kb, stun, stop, isHeavy, isKd, isShadow = false
   def.vx = att.facing * kb;
   if (isKd || isCrit || isShadow) {
     def.state = 'kd'; def.stateTime = 0; def.vy = 4.6;
+    if (!isShadow || def.hero.id !== 'jet') {
+      SFX.playKnockdown();
+      if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'kd' } });
+    }
   } else {
     def.state = 'hit'; def.stateTime = 0; def.stunTime = stun;
   }
@@ -2157,6 +2271,9 @@ function applyHit(att, def, dmg, kb, stun, stop, isHeavy, isKd, isShadow = false
 
 function endRound(winner, loser) {
   winner.wins++;
+  const nowEnd = performance.now();
+  const isSpamWin = (winner.spamHits || []).filter(t => nowEnd - t < 4000).length >= 4;
+  winner.spamWin = isSpamWin;
   loser.state = 'ko'; loser.stateTime = 0; loser.vy = 5.4; loser.vx = -loser.facing * 5.2;
   slowMo = 0.26;
   zoomBoost = 1.2;
@@ -2167,7 +2284,7 @@ function endRound(winner, loser) {
   const hm = SFX.HERO_MEMES[winner.hero.id] || SFX.HERO_MEMES.itu;
   const wLine = SFX.fmt(SFX.pick([...hm.win, ...SFX.WIN_LINES]), { w: wName, l: lName });
   const lLine = SFX.pick(SFX.LOSE_REACTS);
-  SFX.lastMeme = { isWin: (gameMode === '2p' ? true : winner === f1), winName: wName, loseName: lName, winHeroId: winner.hero.id, winSide: winner.side, line: wLine };
+  SFX.lastMeme = { isWin: (gameMode === '2p' ? true : winner === f1), winName: wName, loseName: lName, winHeroId: winner.hero.id, loseHeroId: loser.hero.id, winSide: winner.side, isSpamWin, line: wLine };
   showTaunt(winner.side, `${wName} → ${lName}`, wLine, 'win', 14);
   showTaunt(loser.side, lName, lLine, 'lose', 6);
   if (winner.wins >= 2) {
@@ -2188,7 +2305,10 @@ function startAttack(f, key) {
   f.chainBuffer = null;
   const mv = MOVES[key];
   if (mv.projectile) SFX.whoosh(false);
-  else SFX.whoosh(!!mv.heavy);
+  else if (typeof key === 'string' && key.startsWith('slash')) {
+    SFX.playSlash();
+    if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'slash' } });
+  } else SFX.whoosh(!!mv.heavy);
 }
 
 /* =========================================================================
@@ -3275,10 +3395,13 @@ function handleNetMsg(msg) {
     else if (e.k === 'sfx') {
       if (e.id === 'meme_hit') {
         SFX.hit(e.hv, e.c);
-        SFX.playHitMeme(net.side === e.aSide, net.side === e.dSide, e.h, e.c, e.hv, e.an, e.dn);
+        SFX.playHitMeme(net.side === e.aSide, net.side === e.dSide, e.h, e.c, e.hv, e.an, e.dn, !!e.sh, e.dh || 'itu');
       }
       else if (e.id === 'block') { SFX.block(); SFX.bonk(); }
-      else if (e.id === 'shadow') { SFX.shadow(); SFX.heroStinger(e.h || 'itu', 0.25); }
+      else if (e.id === 'shadow') SFX.playShadowMeme(e.h || 'itu');
+      else if (e.id === 'slash') SFX.playSlash();
+      else if (e.id === 'kd') SFX.playKnockdown();
+      else if (e.id === 'spam') SFX.playSpam();
       else if (e.id === 'ko') SFX.ko();
       else if (e.id === 'gong') SFX.gong();
       else if (e.id === 'whoosh') SFX.whoosh(e.a);
@@ -3301,7 +3424,7 @@ function packFighter(f) {
     fa: f.facing, hp: f.hp, sh: Math.round(f.shadow), sft: +f.shadowFormTimer.toFixed(2),
     rc: +f.rangedCd.toFixed(2), st: f.state, stt: +f.stateTime.toFixed(3),
     mk: f.moveKey, w: f.wins, cc: f.comboCount, ct: +f.comboTimer.toFixed(2),
-    fl: +f.flashA.toFixed(2), fr: f.flashRgb
+    fl: +f.flashA.toFixed(2), fr: f.flashRgb, sw: !!f.spamWin
   };
 }
 function unpackFighter(f, d) {
@@ -3311,7 +3434,7 @@ function unpackFighter(f, d) {
   f.vx = d.vx; f.vy = d.vy; f.facing = d.fa;
   f.hp = d.hp; f.shadow = d.sh; f.shadowFormTimer = d.sft; f.rangedCd = d.rc;
   f.state = d.st; f.stateTime = d.stt; f.moveKey = d.mk; f.wins = d.w;
-  f.comboCount = d.cc; f.comboTimer = d.ct;
+  f.comboCount = d.cc; f.comboTimer = d.ct; f.spamWin = !!d.sw;
   if (d.fl > f.flashA) { f.flashA = d.fl; f.flashRgb = d.fr || [1,1,1]; }
   const el = document.getElementById(f.side === 0 ? 'combo-p1' : 'combo-p2');
   if (f.comboCount >= 2) {
@@ -3337,6 +3460,7 @@ function applyNetState(s) {
   if (!s) return;
   if (s.p === 'match_over' && phase !== 'match_over') {
     phase = 'match_over';
+    const winData = s.f1.w >= 2 ? s.f1 : s.f2;
     const win = s.f1.w >= 2 ? f1 : f2;
     const lose = win === f1 ? f2 : f1;
     const iWon = (s.f2.w >= 2);
@@ -3346,7 +3470,7 @@ function applyNetState(s) {
     document.getElementById('match-over').classList.add('show');
     const existingLine = (taunts[win.side] && taunts[win.side].timer > 0 && taunts[win.side].kind === 'win')
       ? taunts[win.side].txtEl.textContent : null;
-    const spoken = SFX.memeResult(iWon, wName, lName, win.hero.id, existingLine, win.side);
+    const spoken = SFX.memeResult(iWon, wName, lName, win.hero.id, existingLine, win.side, lose.hero.id, !!winData.sw);
     if (!existingLine) showTaunt(win.side, `${wName} → ${lName}`, spoken, 'win', 18, true);
   }
   phase = s.p; roundNum = s.rn; roundTimer = s.rt; slowMo = s.sm || 1;
@@ -3498,12 +3622,12 @@ document.getElementById('btn-replay-meme').onclick = () => {
   SFX.unlock();
   const lm = SFX.lastMeme;
   if (lm && typeof lm === 'object') {
-    const line = SFX.memeResult(lm.isWin, lm.winName, lm.loseName, lm.winHeroId, null, lm.winSide ?? 0);
+    const line = SFX.memeResult(lm.isWin, lm.winName, lm.loseName, lm.winHeroId, null, lm.winSide ?? 0, lm.loseHeroId || 'sarge', !!lm.isSpamWin);
     const wSide = lm.winSide ?? (f1.wins >= f2.wins ? 0 : 1);
     showTaunt(wSide, `${lm.winName} → ${lm.loseName}`, line, 'win', 18, true);
   } else {
     const wName = getSideName(0), lName = getSideName(1);
-    const line = SFX.memeResult(true, wName, lName, f1.hero.id, null, 0);
+    const line = SFX.memeResult(true, wName, lName, f1.hero.id, null, 0, f2.hero.id, false);
     showTaunt(0, `${wName} → ${lName}`, line, 'win', 18, true);
   }
 };
@@ -3697,7 +3821,7 @@ function step(now) {
           const isWinLocal = gameMode === '2p' ? true : win === f1;
           const existingLine = (taunts[win.side] && taunts[win.side].timer > 0 && taunts[win.side].kind === 'win')
             ? taunts[win.side].txtEl.textContent : null;
-          const spoken = SFX.memeResult(isWinLocal, wName, lName, win.hero.id, existingLine, win.side);
+          const spoken = SFX.memeResult(isWinLocal, wName, lName, win.hero.id, existingLine, win.side, lose.hero.id, !!win.spamWin);
           if (!existingLine) showTaunt(win.side, `${wName} → ${lName}`, spoken, 'win', 18);
         } else {
           roundNum++;
