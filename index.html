@@ -794,7 +794,6 @@ const SFX = {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    if ('speechSynthesis' in window) try { window.speechSynthesis.getVoices(); } catch (_) {}
   },
   whoosh(heavy = false) {
     if (!this.enabled || !this.ctx || !this.noiseBuf) return;
@@ -850,22 +849,24 @@ const SFX = {
   },
   shadow() {
     if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(160, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.55);
-    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(220, t + 0.55);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
-    o.connect(lp); lp.connect(g); g.connect(this.ctx.destination);
-    o.start(t); o.stop(t + 0.6);
-    const chime = this.ctx.createOscillator(); chime.type = 'sine';
-    chime.frequency.setValueAtTime(520, t); chime.frequency.exponentialRampToValueAtTime(1240, t + 0.35);
-    const cg = this.ctx.createGain();
-    cg.gain.setValueAtTime(0.12, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-    chime.connect(cg); cg.connect(this.ctx.destination);
-    chime.start(t); chime.stop(t + 0.45);
+    this.playRealClip('shadow', () => {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(160, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.55);
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(220, t + 0.55);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+      o.connect(lp); lp.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + 0.6);
+      const chime = this.ctx.createOscillator(); chime.type = 'sine';
+      chime.frequency.setValueAtTime(520, t); chime.frequency.exponentialRampToValueAtTime(1240, t + 0.35);
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(0.12, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      chime.connect(cg); cg.connect(this.ctx.destination);
+      chime.start(t); chime.stop(t + 0.45);
+    });
   },
   gong() {
     if (!this.enabled || !this.ctx) return;
@@ -883,14 +884,16 @@ const SFX = {
   ko() {
     if (!this.enabled || !this.ctx) return;
     this.hit(true, true);
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(110, t);
-    o.frequency.exponentialRampToValueAtTime(28, t + 0.9);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.36, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 1.0);
-    setTimeout(() => this.vineBoom(0.48), 95);
+    this.playRealClip('ko', () => {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(110, t);
+      o.frequency.exponentialRampToValueAtTime(28, t + 0.9);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.36, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 1.0);
+      setTimeout(() => this.vineBoom(0.48), 95);
+    });
   },
   lastMeme: null,
   lastVoiceAt: 0,
@@ -974,15 +977,17 @@ const SFX = {
   },
   bonk() {
     if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(); o.type = 'triangle';
-    o.frequency.setValueAtTime(440, t);
-    o.frequency.exponentialRampToValueAtTime(180, t + 0.09);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.24, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-    o.connect(g); g.connect(this.ctx.destination);
-    o.start(t); o.stop(t + 0.13);
+    this.playRealClip('block', () => {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(440, t);
+      o.frequency.exponentialRampToValueAtTime(180, t + 0.09);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + 0.13);
+    });
   },
   // MLG Hitmarker crisp tick + hype chime for ATTACKER
   hitmarker(heroId = 'itu', crit = false) {
@@ -1062,26 +1067,79 @@ const SFX = {
       });
     }
   },
-  // Plays DIFFERENT meme sound for attacker vs victim during live combat!
+  // Plays real original MP3 clip if available in ./sounds/ (listed in manifest.json); otherwise falls back to crisp SFX (NO robotic AI TTS voice!)
+  clips: {},
+  buffers: {},
+  clipListLoaded: false,
+  async loadClips() {
+    if (this.clipListLoaded) return;
+    this.clipListLoaded = true;
+    try {
+      const res = await fetch('./sounds/manifest.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const manifest = await res.json();
+      if (manifest && typeof manifest === 'object') this.clips = manifest;
+    } catch (_) {}
+  },
+  async playRealClip(slot, fallbackFn) {
+    const arr = this.clips[slot];
+    if (!Array.isArray(arr) || arr.length === 0) { fallbackFn(); return; }
+    const file = `./sounds/${this.pick(arr)}`;
+    try {
+      if (this.ctx) {
+        if (!this.buffers[file]) {
+          const res = await fetch(file);
+          if (!res.ok) { fallbackFn(); return; }
+          const ab = await res.arrayBuffer();
+          this.buffers[file] = await this.ctx.decodeAudioData(ab);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.buffers[file];
+        const g = this.ctx.createGain();
+        g.gain.value = 0.95;
+        src.connect(g); g.connect(this.ctx.destination);
+        src.start(0);
+        return;
+      }
+      const audio = new Audio(file);
+      audio.volume = 0.95;
+      audio.onerror = fallbackFn;
+      const pr = audio.play();
+      if (pr && pr.catch) pr.catch(fallbackFn);
+    } catch (_) { fallbackFn(); }
+  },
+  // Plays DIFFERENT real meme sound for attacker vs victim during live combat!
   playHitMeme(isLocalAttacker, isLocalVictim, heroId, crit, heavy, attName, defName) {
     if (!this.enabled) return;
     const now = performance.now();
-    const hm = this.HERO_MEMES[heroId] || this.HERO_MEMES.itu;
     if (isLocalAttacker) {
-      this.hitmarker(heroId, crit || heavy);
-      if ((crit || heavy) && now - this.lastVoiceAt > 2400) {
-        this.lastVoiceAt = now;
-        this.speak(this.pick([...hm.atk, ...this.ATK_CALLS]), 1.12, 1.08);
+      if (crit || heavy) {
+        if (now - this.lastVoiceAt > 900) {
+          this.lastVoiceAt = now;
+          this.playRealClip(`atk_${heroId}`, () =>
+            this.playRealClip(crit ? 'crit' : 'hit_atk', () => this.hitmarker(heroId, true))
+          );
+        } else {
+          this.hitmarker(heroId, crit || heavy);
+        }
+      } else {
+        this.hitmarker(heroId, false);
       }
     } else if (isLocalVictim) {
-      this.victimOuch(heroId, crit || heavy);
-      if ((crit || heavy) && now - this.lastVoiceAt > 2200) {
-        this.lastVoiceAt = now;
-        this.speak(`${defName ? defName + ' ' : ''}${this.pick([...hm.hit, ...this.VIC_CALLS])}`, 0.98, 0.88);
+      if (crit || heavy) {
+        if (now - this.lastVoiceAt > 900) {
+          this.lastVoiceAt = now;
+          this.playRealClip(`vic_${heroId}`, () =>
+            this.playRealClip('hit_vic', () => this.victimOuch(heroId, true))
+          );
+        } else {
+          this.victimOuch(heroId, crit || heavy);
+        }
+      } else {
+        this.victimOuch(heroId, false);
       }
-    } else {
-      // 2P Local / neutral
-      if (crit) { this.heroStinger(heroId, 0.18); this.vineBoom(0.40); }
+    } else if (crit) {
+      this.playRealClip('crit', () => { this.heroStinger(heroId, 0.18); this.vineBoom(0.40); });
     }
   },
   airhorn() {
@@ -1129,28 +1187,6 @@ const SFX = {
       o.start(t); o.stop(t + n.len + 0.04);
     });
   },
-  speak(text, rate = 1.04, pitch = 1.0) {
-    if (!this.enabled || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices() || [];
-      const pick = voices.find(v => /hi-IN/i.test(v.lang)) || voices.find(v => /en-IN/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-      if (pick) u.voice = pick;
-      u.lang = pick ? pick.lang : 'en-IN';
-      u.rate = rate; u.pitch = pitch; u.volume = 1.0;
-      window.speechSynthesis.speak(u);
-    } catch (_) {}
-  },
-  playOptionalClip(file, fallbackFn) {
-    try {
-      const audio = new Audio(file);
-      audio.volume = 0.9;
-      audio.onerror = fallbackFn;
-      const pr = audio.play();
-      if (pr && pr.catch) pr.catch(fallbackFn);
-    } catch (_) { fallbackFn(); }
-  },
   memeResult(isWin, winName = 'Winner', loseName = 'Loser', winHeroId = 'itu') {
     this.lastMeme = { isWin, winName, loseName, winHeroId };
     const hm = this.HERO_MEMES[winHeroId] || this.HERO_MEMES.itu;
@@ -1162,23 +1198,22 @@ const SFX = {
       el.style.color = isWin ? '#fde68a' : '#fca5a5';
     }
     if (!this.enabled) return;
-    const cleanSpeech = line.replace(/[\u{1F300}-\u{1FAFF}]/gu, '');
     const fallback = () => {
       if (isWin) {
         this.heroStinger(winHeroId, 0.25);
         setTimeout(() => this.airhorn(), 180);
-        setTimeout(() => this.speak(cleanSpeech, 1.06, 1.10), 760);
       } else {
         this.vineBoom(0.62);
         setTimeout(() => this.sadTrombone(), 240);
         setTimeout(() => this.heroStinger(winHeroId, 0.16), 900);
-        setTimeout(() => this.speak(cleanSpeech, 0.96, 0.86), 1100);
       }
     };
-    const file = isWin ? `./sounds/win-${winHeroId}.mp3` : `./sounds/lose-${winHeroId}.mp3`;
-    this.playOptionalClip(file, () => this.playOptionalClip(isWin ? './sounds/win.mp3' : './sounds/lose.mp3', fallback));
+    const heroSlot = isWin ? `win_${winHeroId}` : `lose_${winHeroId}`;
+    const genSlot = isWin ? 'win' : 'lose';
+    this.playRealClip(heroSlot, () => this.playRealClip(genSlot, fallback));
   }
 };
+SFX.loadClips();
 
 /* =========================================================================
    3. MATH UTILITIES (COLUMN-MAJOR MAT4)
@@ -3403,7 +3438,6 @@ document.querySelectorAll('[data-diff]').forEach(btn => {
 document.getElementById('btn-sound').onclick = (e) => {
   SFX.enabled = !SFX.enabled;
   e.currentTarget.textContent = SFX.enabled ? '🔊' : '🔇';
-  if (!SFX.enabled && 'speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
 };
 document.getElementById('btn-replay-meme').onclick = () => {
   SFX.unlock();

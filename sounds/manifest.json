@@ -1,0 +1,20 @@
+{
+  "win": [],
+  "lose": [],
+  "hit_atk": [],
+  "hit_vic": [],
+  "crit": [],
+  "block": [],
+  "ko": [],
+  "shadow": [],
+  "win_itu": [],
+  "lose_itu": [],
+  "win_ling": [],
+  "lose_ling": [],
+  "win_sarge": [],
+  "lose_sarge": [],
+  "win_jet": [],
+  "lose_jet": [],
+  "win_king": [],
+  "lose_king": []
+}
