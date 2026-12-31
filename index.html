@@ -458,21 +458,61 @@
   }
   .hero-bio strong { color: #67e8f9; }
 
-  /* End Match Overlay */
+  /* 3D-Tracked Comic Speech Bubbles (Winner roasts Loser!) */
+  .speech-bubble {
+    position: absolute; z-index: 18; pointer-events: none;
+    max-width: min(270px, 70vw); padding: 8px 12px; border-radius: 14px;
+    font-size: clamp(12px, 2.2vw, 14px); font-weight: 800; line-height: 1.28;
+    text-align: center; transform: translate(-50%, -100%) scale(0.75);
+    opacity: 0; transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22,1,0.36,1);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    word-wrap: break-word;
+  }
+  .speech-bubble::after {
+    content: ""; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+    border-width: 9px 8px 0 8px; border-style: solid;
+  }
+  .speech-bubble.show { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+  .speech-bubble.win {
+    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+    color: #451a03; border: 2.5px solid #f59e0b;
+    box-shadow: 0 10px 28px rgba(245,158,11,0.45), 0 6px 18px rgba(0,0,0,0.75);
+  }
+  .speech-bubble.win::after { border-color: #f59e0b transparent transparent transparent; }
+  .speech-bubble.lose {
+    background: rgba(30,12,18,0.92); color: #fecaca; border: 2px solid #ef4444;
+  }
+  .speech-bubble.lose::after { border-color: #ef4444 transparent transparent transparent; }
+  .speech-bubble.atk {
+    background: rgba(254,240,138,0.96); color: #451a03; border: 2px solid #d97706;
+    font-size: 12px; padding: 5px 10px;
+  }
+  .speech-bubble.atk::after { border-color: #d97706 transparent transparent transparent; }
+  .speech-bubble.vic {
+    background: rgba(15,23,42,0.92); color: #bae6fd; border: 2px solid #38bdf8;
+    font-size: 12px; padding: 5px 10px;
+  }
+  .speech-bubble.vic::after { border-color: #38bdf8 transparent transparent transparent; }
+  .speech-bubble .sb-tag {
+    display: block; font-size: 9px; font-weight: 900; letter-spacing: 0.1em;
+    text-transform: uppercase; opacity: 0.78; margin-bottom: 2px;
+  }
+
+  /* End Match Overlay (Sleek bottom dock so 3D winner + speech bubble stay fully visible!) */
   #match-over {
-    position: absolute; inset: 0; z-index: 22;
-    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-    background: rgba(6,8,14,0.52); backdrop-filter: blur(4px);
-    padding: 20px; text-align: center;
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 22;
+    display: none; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px;
+    background: linear-gradient(to top, rgba(6,8,14,0.92) 0%, rgba(6,8,14,0.68) 65%, transparent 100%);
+    padding: 28px 16px max(18px, env(safe-area-inset-bottom, 0px)); text-align: center;
   }
   #match-over.show { display: flex; }
   #over-title {
-    font-size: clamp(38px, 8vw, 72px); font-weight: 900; font-style: italic;
+    font-size: clamp(32px, 6.5vw, 56px); font-weight: 900; font-style: italic; line-height: 0.98;
     letter-spacing: 0.08em; color: #fef3c7;
-    text-shadow: 0 4px 0 #7c2d12, 0 10px 30px rgba(0,0,0,0.95);
+    text-shadow: 0 3px 0 #7c2d12, 0 8px 24px rgba(0,0,0,0.95);
   }
-  #over-sub { font-size: 15px; color: #cbd5e1; font-weight: 600; }
-  .over-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  #over-sub { font-size: 13px; color: #cbd5e1; font-weight: 700; }
+  .over-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 2px; }
 
   /* Responsive narrow screens */
   @media (max-width: 780px) {
@@ -499,6 +539,8 @@
   <div id="vignette"></div>
   <div id="hit-flash"></div>
   <div id="popups"></div>
+  <div class="speech-bubble" id="bubble-p1"><span class="sb-tag" id="bubble-p1-tag"></span><span id="bubble-p1-txt"></span></div>
+  <div class="speech-bubble" id="bubble-p2"><span class="sb-tag" id="bubble-p2-tag"></span><span id="bubble-p2-txt"></span></div>
 
   <div class="combo-pill left" id="combo-p1"><div class="combo-num" id="combo-p1-num">2</div><div class="combo-lbl">HITS COMBO</div></div>
   <div class="combo-pill right" id="combo-p2"><div class="combo-num" id="combo-p2-num">2</div><div class="combo-lbl">HITS COMBO</div></div>
@@ -982,6 +1024,7 @@ const SFX = {
   // Generic quick combat callouts (attacker vs victim)
   ATK_CALLS: ['BAWAL!', 'CHAK DE!', 'OP SHOT!', 'HEADSHOT!', 'DHAMAKA!', 'OHHH!'],
   VIC_CALLS: ['OUCH!', 'BACHAO!', 'AREY MAAR DIYA!', 'MAA RE!', 'BHAI RUK!'],
+  LOSE_REACTS: ['Moye Moye... 💀', 'Utha le re baba! 😵', 'Skill issue ho gaya... 😂', 'Phone rakh de bhai! 🤡', 'Arey dho diya re! 😭', 'Control Uday... 💤'],
 
   vineBoom(vol = 0.55) {
     if (!this.enabled || !this.ctx) return;
@@ -1071,17 +1114,17 @@ const SFX = {
   },
   airhorn() {},
   sadTrombone() {},
-  memeResult(isWin, winName = 'Winner', loseName = 'Loser', winHeroId = 'itu') {
-    this.lastMeme = { isWin, winName, loseName, winHeroId };
+  memeResult(isWin, winName = 'Winner', loseName = 'Loser', winHeroId = 'itu', overrideLine = null, winSide = 0) {
     const hm = this.HERO_MEMES[winHeroId] || this.HERO_MEMES.itu;
     const pool = isWin ? [...hm.win, ...this.WIN_LINES] : [...hm.lose, ...this.LOSE_LINES];
-    const line = this.fmt(this.pick(pool), { w: winName, l: loseName });
+    const line = overrideLine || this.fmt(this.pick(pool), { w: winName, l: loseName });
+    this.lastMeme = { isWin, winName, loseName, winHeroId, winSide, line };
     const el = document.getElementById('over-meme');
     if (el) {
-      el.textContent = line;
+      el.textContent = `🎤 ${winName} → ${loseName}:`;
       el.style.color = isWin ? '#fde68a' : '#fca5a5';
     }
-    if (!this.enabled) return;
+    if (!this.enabled) return line;
     const fallback = () => {
       if (isWin) this.gong();
       else this.vineBoom(0.45);
@@ -1089,6 +1132,7 @@ const SFX = {
     const heroSlot = isWin ? `win_${winHeroId}` : `lose_${winHeroId}`;
     const genSlot = isWin ? 'win' : 'lose';
     this.playRealClip(heroSlot, () => this.playRealClip(genSlot, fallback));
+    return line;
   }
 };
 SFX.loadClips();
@@ -1803,6 +1847,99 @@ function spawnPopup(wx, wy, wz, text, color = '#fde68a', size = 20, _net = false
   setTimeout(() => el.remove(), 860);
 }
 
+/* 3D-Tracked Comic Speech Bubbles (winner talks directly to loser!) */
+const taunts = [0, 1].map(side => ({
+  side,
+  el: document.getElementById(side === 0 ? 'bubble-p1' : 'bubble-p2'),
+  tagEl: document.getElementById(side === 0 ? 'bubble-p1-tag' : 'bubble-p2-tag'),
+  txtEl: document.getElementById(side === 0 ? 'bubble-p1-txt' : 'bubble-p2-txt'),
+  timer: 0,
+  kind: 'atk'
+}));
+let lastTauntAt = 0;
+
+const isCoarsePtr = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+function positionTaunts() {
+  if (taunts[0].timer <= 0 && taunts[1].timer <= 0) return;
+  const w = canvas.clientWidth || window.innerWidth;
+  const h = canvas.clientHeight || window.innerHeight;
+  const topHud = document.querySelector('.top-hud');
+  const rootRect = canvas.getBoundingClientRect();
+  const hudBottom = topHud ? (topHud.getBoundingClientRect().bottom - rootRect.top) : 118;
+  const minTopEdge = Math.max(104, Math.round(hudBottom + 10));
+  const tp = document.getElementById('touch-pad');
+  const touchVis = isCoarsePtr || (tp && tp.classList.contains('visible'));
+  const maxY = h - (phase === 'match_over' ? 205 : (touchVis ? 185 : 96));
+
+  const coords = taunts.map(t => {
+    if (t.timer <= 0 || !t.el) return null;
+    const f = t.side === 0 ? f1 : f2;
+    if (!f) return null;
+    const headY = f.y + (f.state === 'ko' ? 0.95 : (f.state === 'kd' ? 1.25 : 2.38));
+    const sc = worldToScreen(f.x, headY, 0);
+    if (!sc) return null;
+    return { t, x: sc.x, y: sc.y - 10, bw: t.el.offsetWidth || 160, bh: t.el.offsetHeight || 56 };
+  });
+
+  // Gently separate both bubbles if both fighters are close together
+  if (coords[0] && coords[1] && Math.abs(coords[0].x - coords[1].x) < 170) {
+    const leftIdx = coords[0].x <= coords[1].x ? 0 : 1;
+    const rightIdx = 1 - leftIdx;
+    const mid = (coords[0].x + coords[1].x) * 0.5;
+    coords[leftIdx].x = mid - 92;
+    coords[rightIdx].x = mid + 92;
+    // Slightly stagger vertically so tags/borders never collide
+    coords[rightIdx].y = Math.max(minTopEdge + coords[rightIdx].bh, coords[rightIdx].y - 36);
+  }
+
+  for (const c of coords) {
+    if (!c) continue;
+    const bx = Math.min(w * 0.48, c.bw * 0.5 + 8);
+    const x = clamp(c.x, bx, Math.max(bx, w - bx));
+    const minY = minTopEdge + c.bh;
+    const y = clamp(c.y, minY, Math.max(minY, maxY));
+    c.t.el.style.left = `${Math.round(x)}px`;
+    c.t.el.style.top = `${Math.round(y)}px`;
+  }
+}
+
+function showTaunt(side, tag, text, kind = 'atk', dur = 1.6, _net = false) {
+  const t = taunts[side];
+  if (!t || !t.el) return;
+  if (!_net && typeof isOnlineHost === 'function' && isOnlineHost()) {
+    netSend({ type: 'event', e: { k: 'taunt', s: side, tg: tag, t: text, kd: kind, d: dur } });
+  }
+  t.tagEl.textContent = tag || '';
+  t.txtEl.textContent = text || '';
+  t.kind = kind;
+  t.timer = dur;
+  t.el.className = `speech-bubble show ${kind}`;
+  positionTaunts();
+}
+
+function hideTaunts() {
+  for (const t of taunts) {
+    if (!t || !t.el) continue;
+    t.timer = 0;
+    t.el.className = 'speech-bubble';
+  }
+}
+
+function updateTauntPositions(dt) {
+  for (const t of taunts) {
+    if (!t || t.timer <= 0) continue;
+    // Keep winner's roast speech bubble pinned during match_over
+    if (!(phase === 'match_over' && t.kind === 'win')) {
+      t.timer -= dt;
+      if (t.timer <= 0) {
+        t.timer = 0;
+        t.el.className = 'speech-bubble';
+      }
+    }
+  }
+  positionTaunts();
+}
+
 /* =========================================================================
    9. COMBAT LOGIC & HERO SHADOW ABILITIES
    ========================================================================= */
@@ -1839,6 +1976,7 @@ function startRound() {
   projectiles = []; shockwaves = []; particles = []; energyPillars = [];
   roundTimer = 99; slowMo = 1.0; shadowDim = 0; hitstopTimer = 0;
   phase = 'intro'; phaseTimer = 1.45;
+  hideTaunts();
   SFX.gong();
   if (!isOnlineGuest()) showBanner(`ROUND ${roundNum}`, `${f1.hero.name} VS ${f2.hero.name}`, false, 1.35);
   updateHud();
@@ -1967,6 +2105,17 @@ function applyHit(att, def, dmg, kb, stun, stop, isHeavy, isKd, isShadow = false
   const localDef = gameMode === 'online' ? (net.side === def.side) : (gameMode === 'ai' ? def.side === 0 : false);
   SFX.playHitMeme(localAtt, localDef, att.hero.id, isCrit, isHeavy || isShadow, attName, defName);
   if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'meme_hit', aSide: att.side, dSide: def.side, h: att.hero.id, c: !!isCrit, hv: !!(isHeavy || isShadow), an: attName, dn: defName } });
+  if ((isCrit || isHeavy || isShadow) && def.hp > 0) {
+    const nowMs = performance.now();
+    if (nowMs - lastTauntAt > 950) {
+      lastTauntAt = nowMs;
+      const hm = SFX.HERO_MEMES[att.hero.id] || SFX.HERO_MEMES.itu;
+      const atkTxt = SFX.pick([...(hm.atk || []), ...SFX.ATK_CALLS]);
+      const vicTxt = SFX.pick([...(hm.hit || []), ...SFX.VIC_CALLS]);
+      showTaunt(att.side, attName, atkTxt, 'atk', 1.25);
+      showTaunt(def.side, defName, vicTxt, 'vic', 1.15);
+    }
+  }
   spawnSparks(hitX, hitY, 0.15, isShadow ? [0.1, 0.92, 1.0] : (isCrit ? [1.0, 0.78, 0.2] : [1.0, 0.62, 0.25]), isShadow ? 24 : (isHeavy ? 18 : 12), 7.2, isShadow ? 0.28 : 0.22);
   if (isHeavy || isCrit || isShadow) spawnShockwave(hitX, hitY, 0.12, isShadow ? [0.1,0.88,1.0] : [1.0,0.82,0.45], 1.75, 0.28, true);
 
@@ -1999,12 +2148,19 @@ function endRound(winner, loser) {
   shakeAmt = 0.45;
   SFX.ko();
   if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'ko' } });
+  const wName = getSideName(winner.side), lName = getSideName(loser.side);
+  const hm = SFX.HERO_MEMES[winner.hero.id] || SFX.HERO_MEMES.itu;
+  const wLine = SFX.fmt(SFX.pick([...hm.win, ...SFX.WIN_LINES]), { w: wName, l: lName });
+  const lLine = SFX.pick(SFX.LOSE_REACTS);
+  SFX.lastMeme = { isWin: (gameMode === '2p' ? true : winner === f1), winName: wName, loseName: lName, winHeroId: winner.hero.id, winSide: winner.side, line: wLine };
+  showTaunt(winner.side, `${wName} → ${lName}`, wLine, 'win', 14);
+  showTaunt(loser.side, lName, lLine, 'lose', 6);
   if (winner.wins >= 2) {
     phase = 'round_over'; phaseTimer = 2.6;
-    showBanner('K.O.!', `${winner.hero.name} WINS THE MATCH!`, false, 2.5);
+    showBanner('K.O.!', `${wName} (${winner.hero.name}) WINS!`, false, 2.2);
   } else {
     phase = 'round_over'; phaseTimer = 2.4;
-    showBanner('K.O.!', `${winner.hero.name} takes Round ${roundNum}`, false, 2.2);
+    showBanner('K.O.!', `${wName} takes Round ${roundNum}`, false, 2.0);
   }
   updateHud();
 }
@@ -3100,6 +3256,7 @@ function handleNetMsg(msg) {
     else if (e.k === 'sw') spawnShockwave(e.x, e.y, e.z, e.c, e.r, e.d, e.v, true);
     else if (e.k === 'bn') showBanner(e.m, e.s, e.sh, e.d, true);
     else if (e.k === 'pp') spawnPopup(e.x, e.y, e.z, e.t, e.c, e.sz, true);
+    else if (e.k === 'taunt') showTaunt(e.s, e.tg, e.t, e.kd, e.d, true);
     else if (e.k === 'sfx') {
       if (e.id === 'meme_hit') {
         SFX.hit(e.hv, e.c);
@@ -3172,7 +3329,10 @@ function applyNetState(s) {
     document.getElementById('over-title').textContent = iWon ? 'VICTORY' : 'DEFEAT';
     document.getElementById('over-sub').textContent = `${wName} (${win.hero.name}) beats ${lName} • ${s.f1.w} - ${s.f2.w}`;
     document.getElementById('match-over').classList.add('show');
-    SFX.memeResult(iWon, wName, lName, win.hero.id);
+    const existingLine = (taunts[win.side] && taunts[win.side].timer > 0 && taunts[win.side].kind === 'win')
+      ? taunts[win.side].txtEl.textContent : null;
+    const spoken = SFX.memeResult(iWon, wName, lName, win.hero.id, existingLine, win.side);
+    if (!existingLine) showTaunt(win.side, `${wName} → ${lName}`, spoken, 'win', 18, true);
   }
   phase = s.p; roundNum = s.rn; roundTimer = s.rt; slowMo = s.sm || 1;
   unpackFighter(f1, s.f1);
@@ -3290,6 +3450,7 @@ function goMenu(_fromNet = false) {
   document.getElementById('combo-p1').classList.remove('show');
   document.getElementById('combo-p2').classList.remove('show');
   document.getElementById('popups').innerHTML = '';
+  hideTaunts();
   f1 = createFighter(p1HeroIdx, 0); f2 = createFighter(p2HeroIdx, 1);
   shadowDim = 0; slowMo = 1;
   updateOnlineLobbyUI(); buildMenuUI();
@@ -3320,8 +3481,15 @@ document.getElementById('btn-sound').onclick = (e) => {
 document.getElementById('btn-replay-meme').onclick = () => {
   SFX.unlock();
   const lm = SFX.lastMeme;
-  if (lm && typeof lm === 'object') SFX.memeResult(lm.isWin, lm.winName, lm.loseName, lm.winHeroId);
-  else SFX.memeResult(true, getSideName(0), getSideName(1), f1.hero.id);
+  if (lm && typeof lm === 'object') {
+    const line = SFX.memeResult(lm.isWin, lm.winName, lm.loseName, lm.winHeroId, null, lm.winSide ?? 0);
+    const wSide = lm.winSide ?? (f1.wins >= f2.wins ? 0 : 1);
+    showTaunt(wSide, `${lm.winName} → ${lm.loseName}`, line, 'win', 18, true);
+  } else {
+    const wName = getSideName(0), lName = getSideName(1);
+    const line = SFX.memeResult(true, wName, lName, f1.hero.id, null, 0);
+    showTaunt(0, `${wName} → ${lName}`, line, 'win', 18, true);
+  }
 };
 (() => {
   const n1 = document.getElementById('p1-name-input');
@@ -3510,7 +3678,11 @@ function step(now) {
           document.getElementById('over-title').textContent = win === f1 ? 'VICTORY' : (gameMode === '2p' ? `${wName} WINS` : 'DEFEAT');
           document.getElementById('over-sub').textContent = `${wName} (${win.hero.name}) beats ${lName} • ${f1.wins} - ${f2.wins}`;
           document.getElementById('match-over').classList.add('show');
-          SFX.memeResult(gameMode === '2p' ? true : win === f1, wName, lName, win.hero.id);
+          const isWinLocal = gameMode === '2p' ? true : win === f1;
+          const existingLine = (taunts[win.side] && taunts[win.side].timer > 0 && taunts[win.side].kind === 'win')
+            ? taunts[win.side].txtEl.textContent : null;
+          const spoken = SFX.memeResult(isWinLocal, wName, lName, win.hero.id, existingLine, win.side);
+          if (!existingLine) showTaunt(win.side, `${wName} → ${lName}`, spoken, 'win', 18);
         } else {
           roundNum++;
           startRound();
@@ -3603,18 +3775,23 @@ function step(now) {
     if (ap.x < -10) ap.x = 10;
   }
 
-  // Camera framing (Dynamic Fighting Camera or Menu 3D Orbit)
-  const midX = (f1.x + f2.x) * 0.5;
+  // Camera framing (Dynamic Fighting Camera, Victory Focus, or Menu 3D Orbit)
+  const isEndCam = phase === 'round_over' || phase === 'match_over';
+  const winF = f1.state === 'ko' ? f2 : (f2.state === 'ko' ? f1 : (f1.wins >= f2.wins ? f1 : f2));
+  const rawMidX = (f1.x + f2.x) * 0.5;
+  const midX = isEndCam ? lerp(rawMidX, winF.x, 0.34) : rawMidX;
   const sep = Math.abs(f1.x - f2.x);
   const aspect = canvas.width / Math.max(1, canvas.height);
   const targetDist = phase === 'menu'
     ? (aspect < 1 ? camDist + 1.8 : camDist - 0.6)
-    : clamp(sep * 1.18 + 5.1, 6.2, 11.4) + (aspect < 1 ? 2.4 : 0) - zoomBoost * 1.35;
+    : isEndCam
+      ? clamp(sep * 1.06 + 4.35, 5.4, 9.6) + (aspect < 1 ? 2.1 : 0)
+      : clamp(sep * 1.18 + 5.1, 6.2, 11.4) + (aspect < 1 ? 2.4 : 0) - zoomBoost * 1.35;
   const tgtYaw = (phase === 'menu' && !lastTouchDrag) ? Math.sin(gameTime * 0.28) * 0.42 : (freeOrbit ? camYaw : 0);
-  const tgtPitch = (phase === 'menu' || freeOrbit) ? camPitch : 0.14;
-  const distNow = phase === 'menu' ? targetDist : targetDist;
+  const tgtPitch = (phase === 'menu' || freeOrbit) ? camPitch : (isEndCam ? 0.11 : 0.14);
+  const distNow = targetDist;
   const shX = (Math.random()-0.5) * shakeAmt, shY = (Math.random()-0.5) * shakeAmt;
-  const lookY = 1.25 + (f1.y + f2.y) * 0.16;
+  const lookY = isEndCam ? 0.92 : (1.25 + (f1.y + f2.y) * 0.16);
   camPos = [
     midX + Math.sin(tgtYaw) * Math.cos(tgtPitch) * distNow + shX,
     lookY + Math.sin(tgtPitch) * distNow + 0.35 + shY,
@@ -3678,7 +3855,10 @@ function step(now) {
 
   renderFX();
 
-  if (phase !== 'menu') updateHud();
+  if (phase !== 'menu') {
+    updateTauntPositions(rawDt);
+    updateHud();
+  }
 }
 
 document.addEventListener('visibilitychange', () => {
