@@ -830,9 +830,9 @@ const SFX = {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
-      // Separate buses: Combat foley sits quieter underneath; Meme clips blast loudly & clearly through a soft limiter!
+      // Separate buses: Combat foley is loud & punchy normally, then auto-ducks to 0.14 while a real MP3 meme clip plays!
       this.combatBus = this.ctx.createGain();
-      this.combatBus.gain.value = 0.36;
+      this.combatBus.gain.value = 0.90;
       this.combatBus.connect(this.ctx.destination);
 
       const limiter = this.ctx.createDynamicsCompressor();
@@ -852,14 +852,21 @@ const SFX = {
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+      try {
+        const buf = this.ctx.createBuffer(1, 1, 22050);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.connect(this.ctx.destination); src.start(0);
+      } catch (_) {}
+    }
   },
   duckCombat(durSec = 1.6) {
     if (!this.ctx || !this.combatBus) return;
     const t = this.ctx.currentTime;
     this.combatBus.gain.cancelScheduledValues(t);
     this.combatBus.gain.setValueAtTime(0.14, t);
-    this.combatBus.gain.exponentialRampToValueAtTime(0.36, t + Math.max(0.3, durSec));
+    this.combatBus.gain.exponentialRampToValueAtTime(0.90, t + Math.max(0.3, durSec));
   },
   whoosh(heavy = false) {
     if (!this.enabled || !this.ctx || !this.noiseBuf) return;
@@ -941,7 +948,7 @@ const SFX = {
       const o = this.ctx.createOscillator(); o.type = idx % 2 ? 'sine' : 'triangle';
       o.frequency.setValueAtTime(f, t);
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.12 / (idx + 1), t);
+      g.gain.setValueAtTime(0.22 / (idx + 1), t);
       g.gain.exponentialRampToValueAtTime(0.0008, t + 1.15);
       o.connect(g); g.connect(this.combatBus || this.ctx.destination);
       o.start(t); o.stop(t + 1.2);
@@ -1119,23 +1126,31 @@ const SFX = {
     const pool = isWin ? [...hm.win, ...this.WIN_LINES] : [...hm.lose, ...this.LOSE_LINES];
     const line = overrideLine || this.fmt(this.pick(pool), { w: winName, l: loseName });
     this.lastMeme = { isWin, winName, loseName, winHeroId, winSide, line };
-    const el = document.getElementById('over-meme');
-    if (el) {
-      el.textContent = `🎤 ${winName} → ${loseName}:`;
-      el.style.color = isWin ? '#fde68a' : '#fca5a5';
-    }
-    if (!this.enabled) return line;
-    const fallback = () => {
-      if (isWin) this.gong();
-      else this.vineBoom(0.45);
-    };
     const heroSlot = isWin ? `win_${winHeroId}` : `lose_${winHeroId}`;
     const genSlot = isWin ? 'win' : 'lose';
+    const hasClip = (Array.isArray(this.clips[heroSlot]) && this.clips[heroSlot].length > 0)
+                 || (Array.isArray(this.clips[genSlot]) && this.clips[genSlot].length > 0);
+    const el = document.getElementById('over-meme');
+    if (el) {
+      el.textContent = hasClip
+        ? `🎤 ${winName} → ${loseName}:`
+        : `⚠️ MP3 memes upload nahi hue — sirf combat SFX on hai`;
+      el.style.color = hasClip ? (isWin ? '#fde68a' : '#fca5a5') : '#cbd5e1';
+    }
+    if (!this.enabled) return line;
+    this.unlock();
+    const fallback = () => {
+      if (isWin) { this.gong(); setTimeout(() => this.vineBoom(0.55), 80); }
+      else this.vineBoom(0.70);
+    };
     this.playRealClip(heroSlot, () => this.playRealClip(genSlot, fallback));
     return line;
   }
 };
 SFX.loadClips();
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
+  window.addEventListener(ev, () => SFX.unlock(), { passive: true });
+});
 
 /* =========================================================================
    3. MATH UTILITIES (COLUMN-MAJOR MAT4)
@@ -3476,6 +3491,7 @@ document.querySelectorAll('[data-diff]').forEach(btn => {
 });
 document.getElementById('btn-sound').onclick = (e) => {
   SFX.enabled = !SFX.enabled;
+  if (SFX.enabled) { SFX.unlock(); SFX.gong(); }
   e.currentTarget.textContent = SFX.enabled ? '🔊' : '🔇';
 };
 document.getElementById('btn-replay-meme').onclick = () => {
