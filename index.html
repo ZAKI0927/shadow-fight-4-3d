@@ -611,7 +611,6 @@
         <div id="menu-util-slot">
           <div class="util-bar" id="util-bar">
             <button class="icon-btn" id="btn-sound" aria-label="Toggle Sound" title="Sound">🔊</button>
-            <button class="icon-btn active" id="btn-meme" aria-label="Toggle Meme Sounds" title="Meme Sounds">😂</button>
             <button class="icon-btn" id="btn-cam" aria-label="Toggle Free 3D Orbit Camera" title="3D Camera Orbit">3D</button>
             <button class="icon-btn" id="btn-pad" aria-label="Toggle On-Screen Controls" title="Touch Pad">🎮</button>
             <button class="icon-btn" id="btn-menu" aria-label="Back to Hero Select" title="Menu" style="display:none">MENU</button>
@@ -638,17 +637,23 @@
         <span class="online-status" id="online-status">Create Room karo ya friend ka Room Code daalo</span>
         <span class="ping-pill" id="lobby-ping-pill">● 0ms</span>
       </div>
-      <div class="drag-hint">Drag screen to orbit 3D camera • Apna Hero aur Arena chuno!</div>
+      <div class="drag-hint">Drag screen to orbit 3D camera • Apna Name aur Hero chuno!</div>
       <div class="select-grid">
         <div class="roster-col left">
-          <div class="roster-lbl">Player 1 — Aapka Fighter</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+            <div class="roster-lbl" id="p1-roster-lbl">Player 1 — Aapka Fighter</div>
+            <input id="p1-name-input" maxlength="12" placeholder="P1 Name" aria-label="Player 1 Name" style="width:104px;min-height:24px;padding:2px 7px;border-radius:5px;border:1px solid rgba(251,191,36,0.55);background:rgba(10,12,18,0.85);color:#fef3c7;font-size:11px;font-weight:800;outline:none" />
+          </div>
           <div class="hero-cards" id="p1-roster"></div>
         </div>
         <div class="center-cta">
           <button class="fight-btn" id="btn-fight">FIGHT</button>
         </div>
         <div class="roster-col right">
-          <div class="roster-lbl" id="p2-roster-lbl">Opponent — AI</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;flex-direction:row-reverse">
+            <div class="roster-lbl" id="p2-roster-lbl">Opponent — AI</div>
+            <input id="p2-name-input" maxlength="12" placeholder="Opponent Name" aria-label="Player 2 Name" style="width:104px;min-height:24px;padding:2px 7px;border-radius:5px;border:1px solid rgba(56,189,248,0.55);background:rgba(10,12,18,0.85);color:#e0f2fe;font-size:11px;font-weight:800;outline:none;text-align:right" />
+          </div>
           <div class="hero-cards" id="p2-roster"></div>
         </div>
       </div>
@@ -688,7 +693,7 @@ const HEROES = [
   {
     id: 'itu', name: 'ITU', faction: 'HERALDS', weaponLabel: 'Iaido Katana',
     weaponType: 'katana', headType: 'visor', scarfType: 'cloak',
-    hp: 1000, dmg: 1.04, speed: 5.4, reach: 2.35, armorHeavy: false,
+    hp: 1300, dmg: 1.04, speed: 5.4, reach: 2.35, armorHeavy: false,
     shadowName: 'DIMENSION SLASH', shadowType: 'blink',
     primary: [0.16, 0.22, 0.36], secondary: [0.76, 0.80, 0.88],
     accent: [0.08, 0.82, 1.0], skin: [0.78, 0.62, 0.50], scarf: [0.11, 0.17, 0.30],
@@ -698,7 +703,7 @@ const HEROES = [
   {
     id: 'ling', name: 'LING', faction: 'HERALDS', weaponLabel: 'Samurai Katana',
     weaponType: 'katana_red', headType: 'kasa', scarfType: 'scarf',
-    hp: 1060, dmg: 1.0, speed: 4.9, reach: 2.40, armorHeavy: false,
+    hp: 1378, dmg: 1.0, speed: 4.9, reach: 2.40, armorHeavy: false,
     shadowName: 'SLASHING STRIKE', shadowType: 'wave',
     primary: [0.22, 0.20, 0.22], secondary: [0.68, 0.56, 0.36],
     accent: [0.85, 0.18, 0.20], skin: [0.80, 0.63, 0.50], scarf: [0.78, 0.12, 0.15],
@@ -708,7 +713,7 @@ const HEROES = [
   {
     id: 'sarge', name: 'SARGE', faction: 'LEGION', weaponLabel: 'War Hammers',
     weaponType: 'hammer', headType: 'legion_helm', scarfType: 'cape',
-    hp: 1220, dmg: 1.18, speed: 4.1, reach: 2.05, armorHeavy: true,
+    hp: 1586, dmg: 1.18, speed: 4.1, reach: 2.05, armorHeavy: true,
     shadowName: "COMMANDER'S SLAM", shadowType: 'slam',
     primary: [0.24, 0.26, 0.30], secondary: [0.78, 0.64, 0.34],
     accent: [0.95, 0.56, 0.14], skin: [0.76, 0.58, 0.46], scarf: [0.46, 0.14, 0.12],
@@ -718,7 +723,7 @@ const HEROES = [
   {
     id: 'jet', name: 'JET', faction: 'DYNASTY', weaponLabel: 'Twin Glaive',
     weaponType: 'glaive', headType: 'dynasty', scarfType: 'twin_scarf',
-    hp: 970, dmg: 0.94, speed: 5.8, reach: 2.28, armorHeavy: false,
+    hp: 1261, dmg: 0.94, speed: 5.8, reach: 2.28, armorHeavy: false,
     shadowName: 'HARMONY WHIRL', shadowType: 'cyclone',
     primary: [0.10, 0.38, 0.36], secondary: [0.86, 0.72, 0.38],
     accent: [0.18, 0.90, 0.72], skin: [0.77, 0.58, 0.45], scarf: [0.12, 0.72, 0.60],
@@ -728,7 +733,7 @@ const HEROES = [
   {
     id: 'king', name: 'KING', faction: 'LEGION', weaponLabel: 'Royal Claymore',
     weaponType: 'claymore', headType: 'crown', scarfType: 'cape',
-    hp: 1260, dmg: 1.22, speed: 3.9, reach: 2.75, armorHeavy: true,
+    hp: 1638, dmg: 1.22, speed: 3.9, reach: 2.75, armorHeavy: true,
     shadowName: 'OBLIVION PILLAR', shadowType: 'pillar',
     primary: [0.14, 0.13, 0.18], secondary: [0.58, 0.62, 0.74],
     accent: [0.52, 0.36, 1.0], skin: [0.22, 0.25, 0.34], scarf: [0.22, 0.10, 0.36],
@@ -885,24 +890,72 @@ const SFX = {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.36, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
     o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 1.0);
-    if (this.memeEnabled) setTimeout(() => this.vineBoom(0.45), 110);
+    setTimeout(() => this.vineBoom(0.48), 95);
   },
-  memeEnabled: true,
   lastMeme: null,
+  lastVoiceAt: 0,
+  pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; },
+  fmt(tpl, vars) {
+    return tpl
+      .replace(/\{w\}/g, vars.w || 'Winner')
+      .replace(/\{l\}/g, vars.l || 'Loser')
+      .replace(/\{a\}/g, vars.a || 'Fighter')
+      .replace(/\{v\}/g, vars.v || 'Bhai');
+  },
+  // Clean, hilarious Desi Memes (winner hype + loser friendly roast) with live Player Name support!
   WIN_LINES: [
-    { txt: 'Khatam! Tata! Bye-bye! System hang kar diya!', speak: 'Khatam! Tata! Bye bye! System hang kar diya bhai!' },
-    { txt: 'Level sabke niklenge! Kya hi khela bhai! 🔥', speak: 'Level sabke niklenge! Kya hi khela bhai!' },
-    { txt: 'GIGA CHAD WIN! Arena ka asli Raja! 👑', speak: 'Giga chad win! Arena ka asli raja!' },
-    { txt: 'Ekdum BAWAL victory! OP bhai OP! 🚀', speak: 'Ekdum bawal victory! OP bhai OP!' },
-    { txt: 'Too easy! Agla challenger bhejo! 😎', speak: 'Too easy! Agla challenger bhejo!' }
+    '{w} ne system hang kar diya! Khatam tata bye-bye {l}! 🔥',
+    'Level sabke niklenge {l}! {w} ne aukaat dikha di! 👑',
+    '{w} = GIGA CHAD! {l} bhai ghar jaao training karo! 😎',
+    'Ekdum BAWAL {w}! {l} ke liye 2 minute ka maun! 🚀',
+    'Abhi maza aayega na bhidu! {w} jeet gaya, {l} rona mat! 🏆',
+    'Too easy for {w}! {l} bhai phone bech do! 🤣'
   ],
   LOSE_LINES: [
-    { txt: 'Moye Moye... yeh toh shuru hote hi khatam ho gaya! 💀', speak: 'Moye moye! Yeh toh shuru hote hi khatam ho gaya!' },
-    { txt: 'Arey bhai phone rakh de, SKILL ISSUE hai! 😂', speak: 'Arey bhai phone rakh de! Skill issue hai!' },
-    { txt: 'Ghar jaao beta, training karke aao! 🤡', speak: 'Ghar jaao beta, training karke aao!' },
-    { txt: 'L lag gaye bhai! Aaram se so jaa! 💤', speak: 'El lag gaye bhai! Aaram se so jaa!' },
-    { txt: 'Koi nahi bhai, agli baar khelna seekh lena! 😅', speak: 'Koi nahi bhai, agli baar khelna seekh lena!' }
+    'Moye Moye {l}! Yeh toh shuru hote hi khatam ho gaya! 💀',
+    'Arey {l} bhai phone rakh de, SKILL ISSUE hai! 😂',
+    'Utha le re baba {l} ko utha le! {w} ne dho diya! 🤡',
+    '{l} bhai paisa barbaad! {w} ne khopdi tod di! 💤',
+    'Tu samjha {l}? Haan nahi tu samjha nahi! {w} OP! 😅',
+    'Control Uday control! {l} bhai L lag gaye pro max! 🤣'
   ],
+  // Hero-specific unique meme lines (different for EVERY hero!)
+  HERO_MEMES: {
+    itu: {
+      win:  ['Omae wa mou shindeiru {l}! {w} ki katana super fast! ⚡', 'Blink maara aur {l} gayab! {w} = Anime Protagonist! 🗡️'],
+      lose: ['{l} bhai {w} ki katana dekhi bhi nahi gayi! Yamete kudasai! 💀', 'Ek second {l}... yeh blink kahan se aa gaya?! 😵'],
+      atk:  ['SHING! Gayab!', 'Itna tez?!', 'Anime cut!'],
+      hit:  ['Arey cut gaya!', 'Blink kahan tha?!']
+    },
+    ling: {
+      win:  ['Purana khiladi hai {w}! {l} ko crescent wave pad gayi! 🌊', 'Chhote bachche ho kya {l}? {w} ka Ling combo dekh! 🔥'],
+      lose: ['Uncle ji paani pila do, {l} ko wave lag gayi! 🥤', 'Seedha aar-paar ho gaya {l} bhai! 😵'],
+      atk:  ['Seedha wave!', 'Master stroke!'],
+      hit:  ['Paani pila do!', 'Wave lag gayi!']
+    },
+    sarge: {
+      win:  ['Hathoda pad gaya {l} ke sar pe! {w} unbreakable hai! 🔨', 'Bhaari mistake ho gaya {l}! {w} ne zameen me gaad diya! 💥'],
+      lose: ['{l} bhai {w} ka hathoda seedha matha pe pada! Bonk pro max! 🔨', 'Arey yeh toh dhoti khol raha hai {l} ki! Sarge OP! 😂'],
+      atk:  ['BONK! Hathoda!', 'Dhamaka!'],
+      hit:  ['Sar phat gaya!', 'Bhaari mistake!']
+    },
+    jet: {
+      win:  ['{w} ne {l} ko lattu bana diya! Chakkar aa gaye! 🌪️', 'Spin-spin karke {l} ko hara diya! Abbe rok koi {w} ko! 💫'],
+      lose: ['Chakkar aa gaye {l} bhai! {w} ki Jet ruki hi nahi! 🌀', 'Utha le re baba! {l} ghoomte hi gir gaya! 😵'],
+      atk:  ['Lattu bana diya!', 'Full spin!'],
+      hit:  ['Chakkar aa gaye!', 'Rok koi!']
+    },
+    king: {
+      win:  ['Raja ji {w} ne entry maari! {l} ko jhuk ke rehna padega! 👑', 'Asli Boss level {w}! {l} ko Oblivion me bhej diya! ⚔️'],
+      lose: ['Oblivion aa gaya {l} bhai bhaag le! {w} Raja ji OP! 👑', 'Jhuk ke rehna padega {l} ko King {w} ke aage! 💀'],
+      atk:  ['Raja ji strike!', 'Oblivion!'],
+      hit:  ['Bhaag le bhai!', 'Boss ne maara!']
+    }
+  },
+  // Generic quick combat callouts (attacker vs victim)
+  ATK_CALLS: ['BAWAL!', 'CHAK DE!', 'OP SHOT!', 'HEADSHOT!', 'DHAMAKA!', 'OHHH!'],
+  VIC_CALLS: ['OUCH!', 'BACHAO!', 'AREY MAAR DIYA!', 'MAA RE!', 'BHAI RUK!'],
+
   vineBoom(vol = 0.55) {
     if (!this.enabled || !this.ctx) return;
     const t = this.ctx.currentTime;
@@ -920,16 +973,116 @@ const SFX = {
     o.start(t); o.stop(t + 0.72);
   },
   bonk() {
-    if (!this.enabled || !this.ctx || !this.memeEnabled) return;
+    if (!this.enabled || !this.ctx) return;
     const t = this.ctx.currentTime;
     const o = this.ctx.createOscillator(); o.type = 'triangle';
-    o.frequency.setValueAtTime(420, t);
-    o.frequency.exponentialRampToValueAtTime(190, t + 0.08);
+    o.frequency.setValueAtTime(440, t);
+    o.frequency.exponentialRampToValueAtTime(180, t + 0.09);
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.22, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    g.gain.setValueAtTime(0.24, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
     o.connect(g); g.connect(this.ctx.destination);
-    o.start(t); o.stop(t + 0.12);
+    o.start(t); o.stop(t + 0.13);
+  },
+  // MLG Hitmarker crisp tick + hype chime for ATTACKER
+  hitmarker(heroId = 'itu', crit = false) {
+    if (!this.enabled || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(crit ? 1950 : 1450, t);
+    o.frequency.exponentialRampToValueAtTime(880, t + 0.045);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(crit ? 0.16 : 0.10, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + 0.06);
+    if (crit) this.heroStinger(heroId, 0.20);
+  },
+  // Funny hurt/bonk/boing/squeak sound for VICTIM
+  victimOuch(heroId = 'itu', crit = false) {
+    if (!this.enabled || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(crit ? 520 : 380, t);
+    o.frequency.exponentialRampToValueAtTime(115, t + 0.18);
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(crit ? 0.22 : 0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+    o.connect(lp); lp.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + 0.22);
+    if (crit) this.vineBoom(0.46);
+  },
+  // Distinct unique signature audio stinger for EACH of the 5 heroes!
+  heroStinger(heroId, vol = 0.24) {
+    if (!this.enabled || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (heroId === 'itu') {
+      // Crisp metallic Katana SHING!
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1800, t);
+      o.frequency.exponentialRampToValueAtTime(3400, t + 0.16);
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol * 0.65, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      o.connect(hp); hp.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.30);
+    } else if (heroId === 'ling') {
+      // Deep Taiko Drum + wave chime
+      const o = this.ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(68, t + 0.28);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol * 1.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.34);
+    } else if (heroId === 'sarge') {
+      // Heavy Iron Anvil CLANG + Boom
+      [620, 1290, 1840].forEach(f => {
+        const o = this.ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(f, t);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 6;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol * 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        o.connect(bp); bp.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.26);
+      });
+    } else if (heroId === 'jet') {
+      // Playful spinning whirlwind whistle + boing
+      const o = this.ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(420, t);
+      o.frequency.exponentialRampToValueAtTime(1180, t + 0.12);
+      o.frequency.exponentialRampToValueAtTime(580, t + 0.24);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol * 0.85, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.28);
+    } else {
+      // King dark royal organ power chord
+      [110, 165, 220].forEach(f => {
+        const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
+        const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 540;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol * 0.48, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+        o.connect(lp); lp.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.50);
+      });
+    }
+  },
+  // Plays DIFFERENT meme sound for attacker vs victim during live combat!
+  playHitMeme(isLocalAttacker, isLocalVictim, heroId, crit, heavy, attName, defName) {
+    if (!this.enabled) return;
+    const now = performance.now();
+    const hm = this.HERO_MEMES[heroId] || this.HERO_MEMES.itu;
+    if (isLocalAttacker) {
+      this.hitmarker(heroId, crit || heavy);
+      if ((crit || heavy) && now - this.lastVoiceAt > 2400) {
+        this.lastVoiceAt = now;
+        this.speak(this.pick([...hm.atk, ...this.ATK_CALLS]), 1.12, 1.08);
+      }
+    } else if (isLocalVictim) {
+      this.victimOuch(heroId, crit || heavy);
+      if ((crit || heavy) && now - this.lastVoiceAt > 2200) {
+        this.lastVoiceAt = now;
+        this.speak(`${defName ? defName + ' ' : ''}${this.pick([...hm.hit, ...this.VIC_CALLS])}`, 0.98, 0.88);
+      }
+    } else {
+      // 2P Local / neutral
+      if (crit) { this.heroStinger(heroId, 0.18); this.vineBoom(0.40); }
+    }
   },
   airhorn() {
     if (!this.enabled || !this.ctx) return;
@@ -977,7 +1130,7 @@ const SFX = {
     });
   },
   speak(text, rate = 1.04, pitch = 1.0) {
-    if (!this.enabled || !this.memeEnabled || !('speechSynthesis' in window)) return;
+    if (!this.enabled || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
@@ -998,28 +1151,32 @@ const SFX = {
       if (pr && pr.catch) pr.catch(fallbackFn);
     } catch (_) { fallbackFn(); }
   },
-  memeResult(isWin) {
-    this.lastMeme = isWin ? 'win' : 'lose';
-    const list = isWin ? this.WIN_LINES : this.LOSE_LINES;
-    const item = list[Math.floor(Math.random() * list.length)];
+  memeResult(isWin, winName = 'Winner', loseName = 'Loser', winHeroId = 'itu') {
+    this.lastMeme = { isWin, winName, loseName, winHeroId };
+    const hm = this.HERO_MEMES[winHeroId] || this.HERO_MEMES.itu;
+    const pool = isWin ? [...hm.win, ...this.WIN_LINES] : [...hm.lose, ...this.LOSE_LINES];
+    const line = this.fmt(this.pick(pool), { w: winName, l: loseName });
     const el = document.getElementById('over-meme');
     if (el) {
-      el.textContent = item.txt;
+      el.textContent = line;
       el.style.color = isWin ? '#fde68a' : '#fca5a5';
     }
-    if (!this.enabled || !this.memeEnabled) return;
-    // Supports optional user-provided ./sounds/win.mp3 or ./sounds/lose.mp3; falls back to built-in meme synth + voice!
+    if (!this.enabled) return;
+    const cleanSpeech = line.replace(/[\u{1F300}-\u{1FAFF}]/gu, '');
     const fallback = () => {
       if (isWin) {
-        this.airhorn();
-        setTimeout(() => this.speak(item.speak, 1.08, 1.12), 520);
+        this.heroStinger(winHeroId, 0.25);
+        setTimeout(() => this.airhorn(), 180);
+        setTimeout(() => this.speak(cleanSpeech, 1.06, 1.10), 760);
       } else {
         this.vineBoom(0.62);
-        setTimeout(() => this.sadTrombone(), 260);
-        setTimeout(() => this.speak(item.speak, 0.96, 0.86), 880);
+        setTimeout(() => this.sadTrombone(), 240);
+        setTimeout(() => this.heroStinger(winHeroId, 0.16), 900);
+        setTimeout(() => this.speak(cleanSpeech, 0.96, 0.86), 1100);
       }
     };
-    this.playOptionalClip(isWin ? './sounds/win.mp3' : './sounds/lose.mp3', fallback);
+    const file = isWin ? `./sounds/win-${winHeroId}.mp3` : `./sounds/lose-${winHeroId}.mp3`;
+    this.playOptionalClip(file, () => this.playOptionalClip(isWin ? './sounds/win.mp3' : './sounds/lose.mp3', fallback));
   }
 };
 
@@ -1628,6 +1785,14 @@ function createFighter(heroIdx, side) {
 }
 
 let p1HeroIdx = 0, p2HeroIdx = 2, arenaIdx = 0;
+let p1Name = (localStorage.getItem('sf4_p1_name') || '').trim();
+let p2Name = (localStorage.getItem('sf4_p2_name') || '').trim();
+const getSideName = (side) => {
+  const custom = side === 0 ? p1Name : p2Name;
+  if (custom && custom.trim()) return custom.trim().slice(0, 12);
+  return side === 0 ? HEROES[p1HeroIdx].name : (gameMode === 'ai' ? 'BOT' : HEROES[p2HeroIdx].name);
+};
+const safeName = (s) => String(s || '').replace(/[<>&"']/g, '').trim().slice(0, 12);
 let gameMode = 'ai', aiDiff = 'normal';
 let phase = 'menu'; // 'menu' | 'intro' | 'fight' | 'round_over' | 'match_over'
 let roundNum = 1, roundTimer = 99, phaseTimer = 0;
@@ -1732,7 +1897,7 @@ function startMatch(_fromNet = false) {
   if (gameMode === 'online' && !_fromNet) {
     if (!net.code || !net.connected || !net.ready) return;
     if (net.side === 0) {
-      netSend({ type: 'match_start', p1HeroIdx, p2HeroIdx, arenaIdx });
+      netSend({ type: 'match_start', p1HeroIdx, p2HeroIdx, arenaIdx, p1Name, p2Name });
       startMatch(true);
     } else {
       netSend({ type: 'rematch_req' });
@@ -1778,6 +1943,8 @@ function triggerShadowForm(f, opp) {
   shakeAmt = 0.28;
   zoomBoost = 1.0;
   SFX.shadow();
+  SFX.heroStinger(f.hero.id, 0.25);
+  if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'shadow', h: f.hero.id } });
   spawnShockwave(f.x, 1.0, 0, [0.1, 0.85, 1.0], 3.8, 0.48, true);
   spawnSparks(f.x, 1.1, 0, [0.2, 0.92, 1.0], 28, 7.5, 0.30);
   showBanner(f.hero.shadowName, `${f.hero.name} — SHADOW FORM`, true, 1.05);
@@ -1882,8 +2049,11 @@ function applyHit(att, def, dmg, kb, stun, stop, isHeavy, isKd, isShadow = false
   }
 
   SFX.hit(isHeavy || isShadow, isCrit);
-  if (isCrit && SFX.memeEnabled) setTimeout(() => SFX.vineBoom(0.42), 35);
-  if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'hit', a: !!(isHeavy || isShadow), b: !!isCrit } });
+  const attName = getSideName(att.side), defName = getSideName(def.side);
+  const localAtt = gameMode === 'online' ? (net.side === att.side) : (gameMode === 'ai' ? att.side === 0 : false);
+  const localDef = gameMode === 'online' ? (net.side === def.side) : (gameMode === 'ai' ? def.side === 0 : false);
+  SFX.playHitMeme(localAtt, localDef, att.hero.id, isCrit, isHeavy || isShadow, attName, defName);
+  if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'meme_hit', aSide: att.side, dSide: def.side, h: att.hero.id, c: !!isCrit, hv: !!(isHeavy || isShadow), an: attName, dn: defName } });
   spawnSparks(hitX, hitY, 0.15, isShadow ? [0.1, 0.92, 1.0] : (isCrit ? [1.0, 0.78, 0.2] : [1.0, 0.62, 0.25]), isShadow ? 24 : (isHeavy ? 18 : 12), 7.2, isShadow ? 0.28 : 0.22);
   if (isHeavy || isCrit || isShadow) spawnShockwave(hitX, hitY, 0.12, isShadow ? [0.1,0.88,1.0] : [1.0,0.82,0.45], 1.75, 0.28, true);
 
@@ -2730,9 +2900,9 @@ function renderFX() {
    16. HUD & UI SYNC
    ========================================================================= */
 function syncHudStatic() {
-  document.getElementById('p1-name').textContent = f1.hero.name;
+  document.getElementById('p1-name').textContent = p1Name ? `${p1Name} • ${f1.hero.name}` : f1.hero.name;
   document.getElementById('p1-faction').textContent = f1.hero.faction;
-  document.getElementById('p2-name').textContent = f2.hero.name;
+  document.getElementById('p2-name').textContent = p2Name ? `${p2Name} • ${f2.hero.name}` : f2.hero.name;
   document.getElementById('p2-faction').textContent = f2.hero.faction;
   document.getElementById('round-label').textContent = `ROUND ${roundNum}`;
 }
@@ -2869,7 +3039,7 @@ function bindDataConn(conn) {
     net.pingTimer = setInterval(() => netSend({ type: 'ping', t: performance.now() }), 2200);
     netSend({ type: 'ping', t: performance.now() });
     if (net.side === 1) {
-      netSend({ type: 'guest_hello', heroIdx: p2HeroIdx });
+      netSend({ type: 'guest_hello', heroIdx: p2HeroIdx, name: p2Name });
     }
     updateOnlineLobbyUI();
   });
@@ -2953,9 +3123,10 @@ function handleNetMsg(msg) {
   }
   if (msg.type === 'guest_hello' && net.side === 0) {
     if (Number.isInteger(msg.heroIdx)) p2HeroIdx = clamp(msg.heroIdx, 0, 4);
+    if (typeof msg.name === 'string') { p2Name = safeName(msg.name); document.getElementById('p2-name-input').value = p2Name; }
     net.ready = true;
     f1 = createFighter(p1HeroIdx, 0); f2 = createFighter(p2HeroIdx, 1);
-    netSend({ type: 'room_joined', code: net.code, p1HeroIdx, p2HeroIdx, arenaIdx, ready: true });
+    netSend({ type: 'room_joined', code: net.code, p1HeroIdx, p2HeroIdx, arenaIdx, p1Name, p2Name, ready: true });
     setOnlineStatus('Friend connected! FIGHT dabao!', 'ok');
     updateOnlineLobbyUI(); buildMenuUI();
     return;
@@ -2963,6 +3134,8 @@ function handleNetMsg(msg) {
   if (msg.type === 'room_joined' && net.side === 1) {
     net.code = msg.code; net.ready = true;
     p1HeroIdx = msg.p1HeroIdx; p2HeroIdx = msg.p2HeroIdx; arenaIdx = msg.arenaIdx;
+    if (typeof msg.p1Name === 'string') { p1Name = safeName(msg.p1Name); document.getElementById('p1-name-input').value = p1Name; }
+    if (typeof msg.p2Name === 'string') { p2Name = safeName(msg.p2Name); document.getElementById('p2-name-input').value = p2Name; }
     currentArena = ARENAS[arenaIdx]; initAmbient();
     f1 = createFighter(p1HeroIdx, 0); f2 = createFighter(p2HeroIdx, 1);
     setOnlineStatus('Connected! Host match start karega.', 'ok');
@@ -2979,6 +3152,8 @@ function handleNetMsg(msg) {
   if (msg.type === 'select_update') {
     if (Number.isInteger(msg.p1HeroIdx)) p1HeroIdx = msg.p1HeroIdx;
     if (Number.isInteger(msg.p2HeroIdx)) p2HeroIdx = msg.p2HeroIdx;
+    if (typeof msg.p1Name === 'string') { p1Name = safeName(msg.p1Name); document.getElementById('p1-name-input').value = p1Name; }
+    if (typeof msg.p2Name === 'string') { p2Name = safeName(msg.p2Name); document.getElementById('p2-name-input').value = p2Name; }
     if (Number.isInteger(msg.heroIdx)) {
       if (net.side === 0) p2HeroIdx = clamp(msg.heroIdx, 0, 4);
       else p1HeroIdx = clamp(msg.heroIdx, 0, 4);
@@ -2992,6 +3167,8 @@ function handleNetMsg(msg) {
   }
   if (msg.type === 'match_start') {
     p1HeroIdx = msg.p1HeroIdx; p2HeroIdx = msg.p2HeroIdx;
+    if (typeof msg.p1Name === 'string') { p1Name = safeName(msg.p1Name); document.getElementById('p1-name-input').value = p1Name; }
+    if (typeof msg.p2Name === 'string') { p2Name = safeName(msg.p2Name); document.getElementById('p2-name-input').value = p2Name; }
     arenaIdx = msg.arenaIdx; currentArena = ARENAS[arenaIdx]; initAmbient();
     startMatch(true);
     return;
@@ -3011,9 +3188,12 @@ function handleNetMsg(msg) {
     else if (e.k === 'bn') showBanner(e.m, e.s, e.sh, e.d, true);
     else if (e.k === 'pp') spawnPopup(e.x, e.y, e.z, e.t, e.c, e.sz, true);
     else if (e.k === 'sfx') {
-      if (e.id === 'hit') { SFX.hit(e.a, e.b); if (e.b && SFX.memeEnabled) setTimeout(() => SFX.vineBoom(0.42), 35); }
+      if (e.id === 'meme_hit') {
+        SFX.hit(e.hv, e.c);
+        SFX.playHitMeme(net.side === e.aSide, net.side === e.dSide, e.h, e.c, e.hv, e.an, e.dn);
+      }
       else if (e.id === 'block') { SFX.block(); SFX.bonk(); }
-      else if (e.id === 'shadow') SFX.shadow();
+      else if (e.id === 'shadow') { SFX.shadow(); SFX.heroStinger(e.h || 'itu', 0.25); }
       else if (e.id === 'ko') SFX.ko();
       else if (e.id === 'gong') SFX.gong();
       else if (e.id === 'whoosh') SFX.whoosh(e.a);
@@ -3073,11 +3253,13 @@ function applyNetState(s) {
   if (s.p === 'match_over' && phase !== 'match_over') {
     phase = 'match_over';
     const win = s.f1.w >= 2 ? f1 : f2;
+    const lose = win === f1 ? f2 : f1;
     const iWon = (s.f2.w >= 2);
+    const wName = getSideName(win.side), lName = getSideName(lose.side);
     document.getElementById('over-title').textContent = iWon ? 'VICTORY' : 'DEFEAT';
-    document.getElementById('over-sub').textContent = `${win.hero.name} (${win.hero.faction}) wins ${s.f1.w} - ${s.f2.w}`;
+    document.getElementById('over-sub').textContent = `${wName} (${win.hero.name}) beats ${lName} • ${s.f1.w} - ${s.f2.w}`;
     document.getElementById('match-over').classList.add('show');
-    SFX.memeResult(iWon);
+    SFX.memeResult(iWon, wName, lName, win.hero.id);
   }
   phase = s.p; roundNum = s.rn; roundTimer = s.rt; slowMo = s.sm || 1;
   unpackFighter(f1, s.f1);
@@ -3123,6 +3305,10 @@ function buildMenuUI() {
   r1.innerHTML = ''; r2.innerHTML = '';
   const lockP1 = gameMode === 'online' && net.code && net.side !== 0;
   const lockP2 = gameMode === 'online' && net.code && net.side !== 1;
+  const n1El = document.getElementById('p1-name-input');
+  const n2El = document.getElementById('p2-name-input');
+  if (n1El) n1El.disabled = lockP1;
+  if (n2El) n2El.disabled = lockP2;
   HEROES.forEach((h, i) => {
     const mk = (side) => {
       const b = document.createElement('button');
@@ -3132,12 +3318,13 @@ function buildMenuUI() {
       b.onclick = () => {
         if (b.disabled) return;
         SFX.unlock();
+        SFX.heroStinger(h.id, 0.20);
         if (side === 0) {
           p1HeroIdx = i; f1 = createFighter(p1HeroIdx, 0);
-          if (gameMode === 'online' && net.code && net.side === 0) netSend({ type: 'select_update', heroIdx: i, arenaIdx });
+          if (gameMode === 'online' && net.code && net.side === 0) netSend({ type: 'select_update', heroIdx: i, arenaIdx, p1Name });
         } else {
           p2HeroIdx = i; f2 = createFighter(p2HeroIdx, 1);
-          if (gameMode === 'online' && net.code && net.side === 1) netSend({ type: 'select_update', heroIdx: i });
+          if (gameMode === 'online' && net.code && net.side === 1) netSend({ type: 'select_update', heroIdx: i, p2Name });
         }
         buildMenuUI();
       };
@@ -3158,14 +3345,14 @@ function buildMenuUI() {
     b.onclick = () => {
       if (b.disabled) return;
       arenaIdx = i; currentArena = ARENAS[i]; initAmbient();
-      if (gameMode === 'online' && net.code && net.side === 0) netSend({ type: 'select_update', arenaIdx: i });
+      if (gameMode === 'online' && net.code && net.side === 0) netSend({ type: 'select_update', arenaIdx: i, p1Name });
       buildMenuUI();
     };
     ab.appendChild(b);
   });
 
   const myH = HEROES[gameMode === 'online' && net.side === 1 ? p2HeroIdx : p1HeroIdx];
-  document.getElementById('hero-bio').innerHTML = `${myH.name} (${myH.weaponLabel}): ${myH.desc} • Shadow: <strong>${myH.shadowName}</strong>`;
+  document.getElementById('hero-bio').innerHTML = `${myH.name} (HP ${myH.hp} • ${myH.weaponLabel}): ${myH.desc} • Shadow: <strong>${myH.shadowName}</strong>`;
   document.getElementById('p2-roster-lbl').textContent =
     gameMode === 'online' ? (net.side === 1 ? 'Player 2 — Aapka Fighter' : 'Opponent — Friend (Online)')
     : (gameMode === '2p' ? 'Player 2 — Opponent' : 'Opponent — AI');
@@ -3218,17 +3405,32 @@ document.getElementById('btn-sound').onclick = (e) => {
   e.currentTarget.textContent = SFX.enabled ? '🔊' : '🔇';
   if (!SFX.enabled && 'speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
 };
-document.getElementById('btn-meme').onclick = (e) => {
-  SFX.memeEnabled = !SFX.memeEnabled;
-  e.currentTarget.classList.toggle('active', SFX.memeEnabled);
-  e.currentTarget.title = SFX.memeEnabled ? 'Meme Sounds: ON' : 'Meme Sounds: OFF';
-  if (SFX.memeEnabled) { SFX.unlock(); SFX.bonk(); }
-  else if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
-};
 document.getElementById('btn-replay-meme').onclick = () => {
   SFX.unlock();
-  SFX.memeResult(SFX.lastMeme !== 'lose');
+  const lm = SFX.lastMeme;
+  if (lm && typeof lm === 'object') SFX.memeResult(lm.isWin, lm.winName, lm.loseName, lm.winHeroId);
+  else SFX.memeResult(true, getSideName(0), getSideName(1), f1.hero.id);
 };
+(() => {
+  const n1 = document.getElementById('p1-name-input');
+  const n2 = document.getElementById('p2-name-input');
+  if (n1) {
+    n1.value = p1Name;
+    n1.addEventListener('input', () => {
+      p1Name = safeName(n1.value);
+      try { localStorage.setItem('sf4_p1_name', p1Name); } catch (_) {}
+      if (gameMode === 'online' && net.code && net.side === 0) netSend({ type: 'select_update', p1Name });
+    });
+  }
+  if (n2) {
+    n2.value = p2Name;
+    n2.addEventListener('input', () => {
+      p2Name = safeName(n2.value);
+      try { localStorage.setItem('sf4_p2_name', p2Name); } catch (_) {}
+      if (gameMode === 'online' && net.code && net.side === 1) netSend({ type: 'select_update', p2Name });
+    });
+  }
+})();
 document.getElementById('btn-cam').onclick = (e) => {
   freeOrbit = !freeOrbit;
   e.currentTarget.classList.toggle('active', freeOrbit);
@@ -3391,10 +3593,12 @@ function step(now) {
         if (f1.wins >= 2 || f2.wins >= 2) {
           phase = 'match_over';
           const win = f1.wins >= 2 ? f1 : f2;
-          document.getElementById('over-title').textContent = win === f1 ? 'VICTORY' : (gameMode === '2p' ? 'P2 WINS' : 'DEFEAT');
-          document.getElementById('over-sub').textContent = `${win.hero.name} (${win.hero.faction}) wins ${f1.wins} - ${f2.wins}`;
+          const lose = win === f1 ? f2 : f1;
+          const wName = getSideName(win.side), lName = getSideName(lose.side);
+          document.getElementById('over-title').textContent = win === f1 ? 'VICTORY' : (gameMode === '2p' ? `${wName} WINS` : 'DEFEAT');
+          document.getElementById('over-sub').textContent = `${wName} (${win.hero.name}) beats ${lName} • ${f1.wins} - ${f2.wins}`;
           document.getElementById('match-over').classList.add('show');
-          SFX.memeResult(gameMode === '2p' ? true : win === f1);
+          SFX.memeResult(gameMode === '2p' ? true : win === f1, wName, lName, win.hero.id);
         } else {
           roundNum++;
           startRound();
