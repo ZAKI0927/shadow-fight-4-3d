@@ -977,96 +977,12 @@ const SFX = {
   },
   bonk() {
     if (!this.enabled || !this.ctx) return;
-    this.playRealClip('block', () => {
-      const t = this.ctx.currentTime;
-      const o = this.ctx.createOscillator(); o.type = 'triangle';
-      o.frequency.setValueAtTime(440, t);
-      o.frequency.exponentialRampToValueAtTime(180, t + 0.09);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.24, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-      o.connect(g); g.connect(this.ctx.destination);
-      o.start(t); o.stop(t + 0.13);
-    });
+    this.playRealClip('block', () => {});
   },
-  // MLG Hitmarker crisp tick + hype chime for ATTACKER
-  hitmarker(heroId = 'itu', crit = false) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(); o.type = 'square';
-    o.frequency.setValueAtTime(crit ? 1950 : 1450, t);
-    o.frequency.exponentialRampToValueAtTime(880, t + 0.045);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(crit ? 0.16 : 0.10, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-    o.connect(g); g.connect(this.ctx.destination);
-    o.start(t); o.stop(t + 0.06);
-    if (crit) this.heroStinger(heroId, 0.20);
-  },
-  // Funny hurt/bonk/boing/squeak sound for VICTIM
-  victimOuch(heroId = 'itu', crit = false) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(crit ? 520 : 380, t);
-    o.frequency.exponentialRampToValueAtTime(115, t + 0.18);
-    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(crit ? 0.22 : 0.14, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
-    o.connect(lp); lp.connect(g); g.connect(this.ctx.destination);
-    o.start(t); o.stop(t + 0.22);
-    if (crit) this.vineBoom(0.46);
-  },
-  // Distinct unique signature audio stinger for EACH of the 5 heroes!
-  heroStinger(heroId, vol = 0.24) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    if (heroId === 'itu') {
-      // Crisp metallic Katana SHING!
-      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
-      o.frequency.setValueAtTime(1800, t);
-      o.frequency.exponentialRampToValueAtTime(3400, t + 0.16);
-      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(vol * 0.65, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      o.connect(hp); hp.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.30);
-    } else if (heroId === 'ling') {
-      // Deep Taiko Drum + wave chime
-      const o = this.ctx.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(68, t + 0.28);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(vol * 1.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.34);
-    } else if (heroId === 'sarge') {
-      // Heavy Iron Anvil CLANG + Boom
-      [620, 1290, 1840].forEach(f => {
-        const o = this.ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(f, t);
-        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 6;
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(vol * 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-        o.connect(bp); bp.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.26);
-      });
-    } else if (heroId === 'jet') {
-      // Playful spinning whirlwind whistle + boing
-      const o = this.ctx.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(420, t);
-      o.frequency.exponentialRampToValueAtTime(1180, t + 0.12);
-      o.frequency.exponentialRampToValueAtTime(580, t + 0.24);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(vol * 0.85, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.28);
-    } else {
-      // King dark royal organ power chord
-      [110, 165, 220].forEach(f => {
-        const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
-        const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 540;
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(vol * 0.48, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
-        o.connect(lp); lp.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.50);
-      });
-    }
-  },
+  // No annoying synth "pee pee" beeps — plays only real MP3 clips when uploaded in ./sounds/
+  hitmarker(heroId = 'itu', crit = false) {},
+  victimOuch(heroId = 'itu', crit = false) {},
+  heroStinger(heroId, vol = 0.24) {},
   // Plays real original MP3 clip if available in ./sounds/ (listed in manifest.json); otherwise falls back to crisp SFX (NO robotic AI TTS voice!)
   clips: {},
   buffers: {},
@@ -1113,80 +1029,25 @@ const SFX = {
     if (!this.enabled) return;
     const now = performance.now();
     if (isLocalAttacker) {
-      if (crit || heavy) {
-        if (now - this.lastVoiceAt > 900) {
-          this.lastVoiceAt = now;
-          this.playRealClip(`atk_${heroId}`, () =>
-            this.playRealClip(crit ? 'crit' : 'hit_atk', () => this.hitmarker(heroId, true))
-          );
-        } else {
-          this.hitmarker(heroId, crit || heavy);
-        }
-      } else {
-        this.hitmarker(heroId, false);
+      if ((crit || heavy) && now - this.lastVoiceAt > 900) {
+        this.lastVoiceAt = now;
+        this.playRealClip(`atk_${heroId}`, () =>
+          this.playRealClip(crit ? 'crit' : 'hit_atk', () => {})
+        );
       }
     } else if (isLocalVictim) {
-      if (crit || heavy) {
-        if (now - this.lastVoiceAt > 900) {
-          this.lastVoiceAt = now;
-          this.playRealClip(`vic_${heroId}`, () =>
-            this.playRealClip('hit_vic', () => this.victimOuch(heroId, true))
-          );
-        } else {
-          this.victimOuch(heroId, crit || heavy);
-        }
-      } else {
-        this.victimOuch(heroId, false);
+      if ((crit || heavy) && now - this.lastVoiceAt > 900) {
+        this.lastVoiceAt = now;
+        this.playRealClip(`vic_${heroId}`, () =>
+          this.playRealClip('hit_vic', () => {})
+        );
       }
     } else if (crit) {
-      this.playRealClip('crit', () => { this.heroStinger(heroId, 0.18); this.vineBoom(0.40); });
+      this.playRealClip('crit', () => this.vineBoom(0.32));
     }
   },
-  airhorn() {
-    if (!this.enabled || !this.ctx) return;
-    const playBlast = (delay, dur) => {
-      const t = this.ctx.currentTime + delay;
-      [440, 443, 554, 659].forEach((f, idx) => {
-        const o = this.ctx.createOscillator(); o.type = 'sawtooth';
-        o.frequency.setValueAtTime(f * 0.96, t);
-        o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
-        const bp = this.ctx.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 2600;
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(idx < 2 ? 0.11 : 0.075, t + 0.02);
-        g.gain.setValueAtTime(idx < 2 ? 0.10 : 0.065, t + dur - 0.05);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(bp); bp.connect(g); g.connect(this.ctx.destination);
-        o.start(t); o.stop(t + dur + 0.02);
-      });
-    };
-    playBlast(0, 0.22);
-    playBlast(0.25, 0.18);
-    playBlast(0.46, 0.62);
-  },
-  sadTrombone() {
-    if (!this.enabled || !this.ctx) return;
-    const notes = [
-      { f: 311.1, d: 0.00, len: 0.36 },
-      { f: 293.7, d: 0.40, len: 0.36 },
-      { f: 277.2, d: 0.80, len: 0.36 },
-      { f: 261.6, d: 1.20, len: 0.88, slide: true }
-    ];
-    notes.forEach(n => {
-      const t = this.ctx.currentTime + n.d;
-      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
-      o.frequency.setValueAtTime(n.f, t);
-      if (n.slide) o.frequency.exponentialRampToValueAtTime(220, t + n.len);
-      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 920;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.18, t + 0.04);
-      g.gain.setValueAtTime(0.15, t + n.len * 0.72);
-      g.gain.exponentialRampToValueAtTime(0.001, t + n.len);
-      o.connect(lp); lp.connect(g); g.connect(this.ctx.destination);
-      o.start(t); o.stop(t + n.len + 0.04);
-    });
-  },
+  airhorn() {},
+  sadTrombone() {},
   memeResult(isWin, winName = 'Winner', loseName = 'Loser', winHeroId = 'itu') {
     this.lastMeme = { isWin, winName, loseName, winHeroId };
     const hm = this.HERO_MEMES[winHeroId] || this.HERO_MEMES.itu;
@@ -1199,14 +1060,8 @@ const SFX = {
     }
     if (!this.enabled) return;
     const fallback = () => {
-      if (isWin) {
-        this.heroStinger(winHeroId, 0.25);
-        setTimeout(() => this.airhorn(), 180);
-      } else {
-        this.vineBoom(0.62);
-        setTimeout(() => this.sadTrombone(), 240);
-        setTimeout(() => this.heroStinger(winHeroId, 0.16), 900);
-      }
+      if (isWin) this.gong();
+      else this.vineBoom(0.45);
     };
     const heroSlot = isWin ? `win_${winHeroId}` : `lose_${winHeroId}`;
     const genSlot = isWin ? 'win' : 'lose';
