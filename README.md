@@ -16,3 +16,10 @@ Powered by **WebRTC Peer-to-Peer DataChannels** (`peerjs.min.js`) with public ST
 - **Combat:** 3-hit slash combos, heavy strikes, kicks, low sweep, jump kick, Kunai throw, auto-block, Shadow Form eclipse & hero abilities
 - **Modes:** VS AI (Easy/Normal/Hard), 2P Local, **Online 1v1 (Room Codes + Live Ping)**
 - **Controls:** Keyboard (`A/D/W/S`, `Shift`, `J/K/L/U`, `Space`) + responsive mobile touch pad (`🎮`)
+
+## Meme Sounds (Built-in + Custom MP3)
+- Toggle meme sounds anytime with the **😂** button in the top bar.
+- **Victory:** MLG Airhorn + hype Hindi/Hinglish callouts (*"System hang kar diya!"*, *"Level sabke niklenge!"*, etc.)
+- **Defeat:** Vine Boom + Sad Trombone + funny roast callouts (*"Moye Moye!"*, *"Skill issue hai!"*, *"Ghar jaao beta!"*, etc.)
+- **Combat:** Bonk on Block + Vine Boom on Critical Hit & K.O.
+- **Custom Audio:** Want your own personal sound clips? Add `sounds/win.mp3` and `sounds/lose.mp3` to this repo and the game will automatically play them!

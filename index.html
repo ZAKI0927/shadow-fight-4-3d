@@ -611,6 +611,7 @@
         <div id="menu-util-slot">
           <div class="util-bar" id="util-bar">
             <button class="icon-btn" id="btn-sound" aria-label="Toggle Sound" title="Sound">🔊</button>
+            <button class="icon-btn active" id="btn-meme" aria-label="Toggle Meme Sounds" title="Meme Sounds">😂</button>
             <button class="icon-btn" id="btn-cam" aria-label="Toggle Free 3D Orbit Camera" title="3D Camera Orbit">3D</button>
             <button class="icon-btn" id="btn-pad" aria-label="Toggle On-Screen Controls" title="Touch Pad">🎮</button>
             <button class="icon-btn" id="btn-menu" aria-label="Back to Hero Select" title="Menu" style="display:none">MENU</button>
@@ -662,8 +663,10 @@
   <div id="match-over">
     <div id="over-title">VICTORY</div>
     <div id="over-sub">ITU wins the arena duel (2 - 0)</div>
+    <div id="over-meme" style="font-size:15px;font-weight:800;color:#67e8f9;max-width:460px;line-height:1.35;text-shadow:0 2px 8px rgba(0,0,0,0.9)"></div>
     <div class="over-actions">
       <button class="fight-btn" id="btn-rematch">REMATCH</button>
+      <button class="seg-btn" style="min-height:52px;padding:0 18px;font-size:13px" id="btn-replay-meme" aria-label="Replay Meme Sound">🔊 MEME</button>
       <button class="seg-btn" style="min-height:52px;padding:0 22px;font-size:14px" id="btn-over-menu">HERO SELECT</button>
     </div>
   </div>
@@ -786,6 +789,7 @@ const SFX = {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if ('speechSynthesis' in window) try { window.speechSynthesis.getVoices(); } catch (_) {}
   },
   whoosh(heavy = false) {
     if (!this.enabled || !this.ctx || !this.noiseBuf) return;
@@ -881,6 +885,141 @@ const SFX = {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.36, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
     o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 1.0);
+    if (this.memeEnabled) setTimeout(() => this.vineBoom(0.45), 110);
+  },
+  memeEnabled: true,
+  lastMeme: null,
+  WIN_LINES: [
+    { txt: 'Khatam! Tata! Bye-bye! System hang kar diya!', speak: 'Khatam! Tata! Bye bye! System hang kar diya bhai!' },
+    { txt: 'Level sabke niklenge! Kya hi khela bhai! 🔥', speak: 'Level sabke niklenge! Kya hi khela bhai!' },
+    { txt: 'GIGA CHAD WIN! Arena ka asli Raja! 👑', speak: 'Giga chad win! Arena ka asli raja!' },
+    { txt: 'Ekdum BAWAL victory! OP bhai OP! 🚀', speak: 'Ekdum bawal victory! OP bhai OP!' },
+    { txt: 'Too easy! Agla challenger bhejo! 😎', speak: 'Too easy! Agla challenger bhejo!' }
+  ],
+  LOSE_LINES: [
+    { txt: 'Moye Moye... yeh toh shuru hote hi khatam ho gaya! 💀', speak: 'Moye moye! Yeh toh shuru hote hi khatam ho gaya!' },
+    { txt: 'Arey bhai phone rakh de, SKILL ISSUE hai! 😂', speak: 'Arey bhai phone rakh de! Skill issue hai!' },
+    { txt: 'Ghar jaao beta, training karke aao! 🤡', speak: 'Ghar jaao beta, training karke aao!' },
+    { txt: 'L lag gaye bhai! Aaram se so jaa! 💤', speak: 'El lag gaye bhai! Aaram se so jaa!' },
+    { txt: 'Koi nahi bhai, agli baar khelna seekh lena! 😅', speak: 'Koi nahi bhai, agli baar khelna seekh lena!' }
+  ],
+  vineBoom(vol = 0.55) {
+    if (!this.enabled || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(145, t);
+    o.frequency.exponentialRampToValueAtTime(34, t + 0.55);
+    const shaper = this.ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = (i - 128) / 128; curve[i] = Math.tanh(x * 3.2); }
+    shaper.curve = curve;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
+    o.connect(shaper); shaper.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + 0.72);
+  },
+  bonk() {
+    if (!this.enabled || !this.ctx || !this.memeEnabled) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(420, t);
+    o.frequency.exponentialRampToValueAtTime(190, t + 0.08);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + 0.12);
+  },
+  airhorn() {
+    if (!this.enabled || !this.ctx) return;
+    const playBlast = (delay, dur) => {
+      const t = this.ctx.currentTime + delay;
+      [440, 443, 554, 659].forEach((f, idx) => {
+        const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f * 0.96, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 2600;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(idx < 2 ? 0.11 : 0.075, t + 0.02);
+        g.gain.setValueAtTime(idx < 2 ? 0.10 : 0.065, t + dur - 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(bp); bp.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      });
+    };
+    playBlast(0, 0.22);
+    playBlast(0.25, 0.18);
+    playBlast(0.46, 0.62);
+  },
+  sadTrombone() {
+    if (!this.enabled || !this.ctx) return;
+    const notes = [
+      { f: 311.1, d: 0.00, len: 0.36 },
+      { f: 293.7, d: 0.40, len: 0.36 },
+      { f: 277.2, d: 0.80, len: 0.36 },
+      { f: 261.6, d: 1.20, len: 0.88, slide: true }
+    ];
+    notes.forEach(n => {
+      const t = this.ctx.currentTime + n.d;
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(n.f, t);
+      if (n.slide) o.frequency.exponentialRampToValueAtTime(220, t + n.len);
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 920;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.18, t + 0.04);
+      g.gain.setValueAtTime(0.15, t + n.len * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.001, t + n.len);
+      o.connect(lp); lp.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + n.len + 0.04);
+    });
+  },
+  speak(text, rate = 1.04, pitch = 1.0) {
+    if (!this.enabled || !this.memeEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices() || [];
+      const pick = voices.find(v => /hi-IN/i.test(v.lang)) || voices.find(v => /en-IN/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+      if (pick) u.voice = pick;
+      u.lang = pick ? pick.lang : 'en-IN';
+      u.rate = rate; u.pitch = pitch; u.volume = 1.0;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  },
+  playOptionalClip(file, fallbackFn) {
+    try {
+      const audio = new Audio(file);
+      audio.volume = 0.9;
+      audio.onerror = fallbackFn;
+      const pr = audio.play();
+      if (pr && pr.catch) pr.catch(fallbackFn);
+    } catch (_) { fallbackFn(); }
+  },
+  memeResult(isWin) {
+    this.lastMeme = isWin ? 'win' : 'lose';
+    const list = isWin ? this.WIN_LINES : this.LOSE_LINES;
+    const item = list[Math.floor(Math.random() * list.length)];
+    const el = document.getElementById('over-meme');
+    if (el) {
+      el.textContent = item.txt;
+      el.style.color = isWin ? '#fde68a' : '#fca5a5';
+    }
+    if (!this.enabled || !this.memeEnabled) return;
+    // Supports optional user-provided ./sounds/win.mp3 or ./sounds/lose.mp3; falls back to built-in meme synth + voice!
+    const fallback = () => {
+      if (isWin) {
+        this.airhorn();
+        setTimeout(() => this.speak(item.speak, 1.08, 1.12), 520);
+      } else {
+        this.vineBoom(0.62);
+        setTimeout(() => this.sadTrombone(), 260);
+        setTimeout(() => this.speak(item.speak, 0.96, 0.86), 880);
+      }
+    };
+    this.playOptionalClip(isWin ? './sounds/win.mp3' : './sounds/lose.mp3', fallback);
   }
 };
 
@@ -1706,6 +1845,7 @@ function applyHit(att, def, dmg, kb, stun, stop, isHeavy, isKd, isShadow = false
     att.shadow = Math.min(att.maxShadow, att.shadow + 5);
     hitstopTimer = stop * 0.55;
     SFX.block();
+    SFX.bonk();
     if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'block' } });
     spawnSparks(hitX, hitY, 0.1, [0.78, 0.92, 1.0], 10, 5.0, 0.22);
     spawnPopup(def.x, def.y + 2.05, 0, 'BLOCK', '#bae6fd', 15);
@@ -1742,6 +1882,7 @@ function applyHit(att, def, dmg, kb, stun, stop, isHeavy, isKd, isShadow = false
   }
 
   SFX.hit(isHeavy || isShadow, isCrit);
+  if (isCrit && SFX.memeEnabled) setTimeout(() => SFX.vineBoom(0.42), 35);
   if (isOnlineHost()) netSend({ type: 'event', e: { k: 'sfx', id: 'hit', a: !!(isHeavy || isShadow), b: !!isCrit } });
   spawnSparks(hitX, hitY, 0.15, isShadow ? [0.1, 0.92, 1.0] : (isCrit ? [1.0, 0.78, 0.2] : [1.0, 0.62, 0.25]), isShadow ? 24 : (isHeavy ? 18 : 12), 7.2, isShadow ? 0.28 : 0.22);
   if (isHeavy || isCrit || isShadow) spawnShockwave(hitX, hitY, 0.12, isShadow ? [0.1,0.88,1.0] : [1.0,0.82,0.45], 1.75, 0.28, true);
@@ -2870,8 +3011,8 @@ function handleNetMsg(msg) {
     else if (e.k === 'bn') showBanner(e.m, e.s, e.sh, e.d, true);
     else if (e.k === 'pp') spawnPopup(e.x, e.y, e.z, e.t, e.c, e.sz, true);
     else if (e.k === 'sfx') {
-      if (e.id === 'hit') SFX.hit(e.a, e.b);
-      else if (e.id === 'block') SFX.block();
+      if (e.id === 'hit') { SFX.hit(e.a, e.b); if (e.b && SFX.memeEnabled) setTimeout(() => SFX.vineBoom(0.42), 35); }
+      else if (e.id === 'block') { SFX.block(); SFX.bonk(); }
       else if (e.id === 'shadow') SFX.shadow();
       else if (e.id === 'ko') SFX.ko();
       else if (e.id === 'gong') SFX.gong();
@@ -2936,6 +3077,7 @@ function applyNetState(s) {
     document.getElementById('over-title').textContent = iWon ? 'VICTORY' : 'DEFEAT';
     document.getElementById('over-sub').textContent = `${win.hero.name} (${win.hero.faction}) wins ${s.f1.w} - ${s.f2.w}`;
     document.getElementById('match-over').classList.add('show');
+    SFX.memeResult(iWon);
   }
   phase = s.p; roundNum = s.rn; roundTimer = s.rt; slowMo = s.sm || 1;
   unpackFighter(f1, s.f1);
@@ -3074,6 +3216,18 @@ document.querySelectorAll('[data-diff]').forEach(btn => {
 document.getElementById('btn-sound').onclick = (e) => {
   SFX.enabled = !SFX.enabled;
   e.currentTarget.textContent = SFX.enabled ? '🔊' : '🔇';
+  if (!SFX.enabled && 'speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
+};
+document.getElementById('btn-meme').onclick = (e) => {
+  SFX.memeEnabled = !SFX.memeEnabled;
+  e.currentTarget.classList.toggle('active', SFX.memeEnabled);
+  e.currentTarget.title = SFX.memeEnabled ? 'Meme Sounds: ON' : 'Meme Sounds: OFF';
+  if (SFX.memeEnabled) { SFX.unlock(); SFX.bonk(); }
+  else if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (_) {}
+};
+document.getElementById('btn-replay-meme').onclick = () => {
+  SFX.unlock();
+  SFX.memeResult(SFX.lastMeme !== 'lose');
 };
 document.getElementById('btn-cam').onclick = (e) => {
   freeOrbit = !freeOrbit;
@@ -3240,6 +3394,7 @@ function step(now) {
           document.getElementById('over-title').textContent = win === f1 ? 'VICTORY' : (gameMode === '2p' ? 'P2 WINS' : 'DEFEAT');
           document.getElementById('over-sub').textContent = `${win.hero.name} (${win.hero.faction}) wins ${f1.wins} - ${f2.wins}`;
           document.getElementById('match-over').classList.add('show');
+          SFX.memeResult(gameMode === '2p' ? true : win === f1);
         } else {
           roundNum++;
           startRound();
